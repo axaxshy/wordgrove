@@ -1,7 +1,7 @@
 {
-  "name": "Wordgrove — English Vocabulary",
+  "name": "Wordgrove 英语单词",
   "short_name": "Wordgrove",
-  "description": "A calm, private English vocabulary trainer with spaced repetition and offline study.",
+  "description": "简洁、私密、可离线使用的英语单词记忆工具，支持间隔复习和四六级词库。",
   "id": "./",
   "start_url": "./",
   "scope": "./",

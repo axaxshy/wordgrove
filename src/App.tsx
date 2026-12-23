@@ -32,10 +32,10 @@ import { AppLogo, Toast } from './components/ui'
 type Tab = 'study' | 'decks' | 'stats' | 'settings'
 
 const NAV_ITEMS: Array<{ id: Tab; label: string; icon: typeof GraduationCap }> = [
-  { id: 'study', label: 'Study', icon: GraduationCap },
-  { id: 'decks', label: 'Decks', icon: Layers3 },
-  { id: 'stats', label: 'Stats', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings2 },
+  { id: 'study', label: '学习', icon: GraduationCap },
+  { id: 'decks', label: '词库', icon: Layers3 },
+  { id: 'stats', label: '统计', icon: BarChart3 },
+  { id: 'settings', label: '设置', icon: Settings2 },
 ]
 
 interface ToastState {
@@ -62,10 +62,10 @@ function LoadingScreen({ error, onRetry }: { error: string; onRetry: () => void 
         <AppLogo />
         {error ? (
           <>
-            <h1 className="display-word mt-6 text-2xl font-semibold text-ink">The word list didn’t open.</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted">{error} Check that the app’s data folder was deployed, then try again.</p>
+            <h1 className="display-word mt-6 text-2xl font-semibold text-ink">单词表没有成功打开。</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{error} 请确认网站数据文件已完整部署，然后重试。</p>
             <button onClick={onRetry} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-forest px-5 py-2.5 text-sm font-bold text-white">
-              <RefreshCw size={16} /> Try again
+              <RefreshCw size={16} /> 重试
             </button>
           </>
         ) : (
@@ -73,7 +73,7 @@ function LoadingScreen({ error, onRetry }: { error: string; onRetry: () => void 
             <div className="mx-auto mt-8 h-2 w-40 overflow-hidden rounded-full bg-[#e5eae6]">
               <div className="h-full w-1/2 animate-pulse rounded-full bg-forest" />
             </div>
-            <p className="mt-4 text-sm font-semibold text-muted">Opening your word grove…</p>
+            <p className="mt-4 text-sm font-semibold text-muted">正在打开你的单词库…</p>
           </>
         )}
       </div>
@@ -104,7 +104,7 @@ export default function App() {
         if (active) setWords(loaded)
       })
       .catch((cause: unknown) => {
-        if (active) setLoadError(cause instanceof Error ? cause.message : 'The local file could not be loaded.')
+        if (active) setLoadError(cause instanceof Error ? cause.message : '无法加载本地单词文件。')
       })
     return () => {
       active = false
@@ -113,7 +113,7 @@ export default function App() {
 
   useEffect(() => {
     if (!saveState(state)) {
-      notify('This browser could not save your latest change. Storage may be full.', 'error')
+      notify('当前浏览器无法保存最新更改，存储空间可能已经满了。', 'error')
     }
   }, [state, notify])
 
@@ -157,7 +157,7 @@ export default function App() {
     const pool = wordsForDeck(words, state)
     const session = createSession(state, pool, mode)
     if (!session) {
-      notify('Nothing is due right now. Adjust your daily plan or add more new words.', 'default')
+      notify('现在没有需要学习的单词，可以调整每日计划或增加每日新词。', 'default')
       return
     }
     setState((current) => ({
@@ -190,16 +190,16 @@ export default function App() {
       settings: { ...current.settings, activeDeck: deck },
       session: null,
     }))
-    const name = deck === 'custom' ? state.customName || 'Custom deck' : deck === 'all' ? 'CET Core Complete' : deck === 'cet4' ? 'CET-4 Core' : 'CET-6 Core'
-    notify(`${name} is now your active deck.`, 'success')
+    const name = deck === 'custom' ? state.customName || '自定义词库' : deck === 'all' ? '四六级核心词库' : deck === 'cet4' ? '四级核心词库' : '六级核心词库'
+    notify(`已切换为“${name}”。`, 'success')
   }
 
   const importDeck = async (file: File): Promise<ImportResult> => {
-    if (file.size > 8 * 1024 * 1024) throw new Error('That file is larger than 8 MB. Split it into a smaller deck.')
+    if (file.size > 8 * 1024 * 1024) throw new Error('文件超过 8 MB，请拆分成更小的词库后再导入。')
     const result = parseVocabularyFile(file.name, await file.text())
     if (!result.words.length) return result
 
-    const customName = file.name.replace(/\.(json|csv)$/i, '') || 'Custom deck'
+    const customName = file.name.replace(/\.(json|csv)$/i, '') || '自定义词库'
     const next = {
       ...state,
       customWords: result.words,
@@ -208,7 +208,7 @@ export default function App() {
       settings: { ...state.settings, activeDeck: 'custom' as DeckId },
     }
     if (!saveState(next)) {
-      throw new Error('This valid deck is too large for the browser’s local storage. Try a smaller file.')
+      throw new Error('文件格式有效，但内容太大，浏览器本地空间无法保存。请换一个更小的文件。')
     }
     setState(next)
     return result
@@ -222,7 +222,7 @@ export default function App() {
       session: null,
       settings: { ...current.settings, activeDeck: 'all' },
     }))
-    notify('Custom deck removed. The built-in library is active again.', 'success')
+    notify('已移除自定义词库，并恢复使用系统自带词库。', 'success')
   }
 
   const updateSettings = (patch: Partial<Settings>) => {
@@ -230,11 +230,11 @@ export default function App() {
   }
 
   const resetProgress = () => {
-    if (!window.confirm('Reset all progress, review dates, XP, custom decks, and settings on this device? This cannot be undone.')) return
+    if (!window.confirm('要清空这台设备上的全部学习进度、复习日期、经验、自定义词库和设置吗？此操作无法撤销。')) return
     const fresh = resetStoredState()
     setState(fresh)
     setTab('study')
-    notify('Learning data was reset.', 'success')
+    notify('全部学习数据已清空。', 'success')
   }
 
   const allWords = words ?? []
@@ -249,7 +249,7 @@ export default function App() {
         <>
           <aside className="fixed bottom-5 left-5 top-5 z-40 hidden w-[228px] flex-col rounded-[2rem] border border-white/70 bg-[#fbfaf5]/85 p-4 shadow-card backdrop-blur-xl min-[960px]:flex">
             <div className="px-2 pb-7 pt-2"><AppLogo /></div>
-            <nav className="space-y-1.5" aria-label="Main navigation">
+            <nav className="space-y-1.5" aria-label="主导航">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon
                 const active = tab === item.id
@@ -273,13 +273,13 @@ export default function App() {
               <div className="rounded-[1.35rem] bg-[#eaf2ee] p-4">
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.13em] text-forest">
                   <span className={`h-2 w-2 rounded-full ${online ? 'bg-forest' : 'bg-sun'}`} />
-                  {online ? (offlineReady ? 'Offline ready' : 'Preparing offline') : 'Working offline'}
+                  {online ? (offlineReady ? '离线已就绪' : '正在准备离线') : '当前离线使用'}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
-                  Private by default. Your notes, reviews, and streak stay in this browser.
+                  默认保护隐私。你的学习记录、复习进度和连续天数只保存在当前浏览器。
                 </p>
               </div>
-              <p className="mt-4 text-center text-[10px] font-semibold tracking-wide text-[#8b9994]">Wordgrove · Version 1.0</p>
+              <p className="mt-4 text-center text-[10px] font-semibold tracking-wide text-[#8b9994]">Wordgrove · 版本 1.0</p>
             </div>
           </aside>
 
@@ -288,7 +288,7 @@ export default function App() {
               <AppLogo />
               <div className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em] ${online ? 'bg-forest-soft text-forest' : 'bg-sun-soft text-[#96601a]'}`}>
                 {online ? <span className="h-1.5 w-1.5 rounded-full bg-forest" /> : <WifiOff size={12} />}
-                {online ? (offlineReady ? 'Offline ready' : 'On device') : 'Offline'}
+                {online ? (offlineReady ? '离线已就绪' : '仅本机') : '离线中'}
               </div>
             </div>
           </header>
@@ -331,7 +331,7 @@ export default function App() {
                 onUpdate={updateSettings}
                 onExport={() => {
                   downloadText(`wordgrove-backup-${new Date().toISOString().slice(0, 10)}.json`, exportState(state), 'application/json;charset=utf-8')
-                  notify('Backup downloaded to this device.', 'success')
+                  notify('学习备份已下载到本机。', 'success')
                 }}
                 onReset={resetProgress}
                 onNavigateDecks={() => navigate('decks')}
@@ -342,7 +342,7 @@ export default function App() {
       </main>
 
       {!hasActiveSession && (
-        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto min-[960px]:hidden" aria-label="Bottom navigation">
+        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto min-[960px]:hidden" aria-label="底部导航">
           <div className="mx-3 mb-2 grid grid-cols-4 rounded-[1.55rem] border border-white/80 bg-[#fffefa]/92 p-1.5 shadow-float backdrop-blur-xl">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon

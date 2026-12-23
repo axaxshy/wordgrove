@@ -11,6 +11,7 @@ const HEADER_ALIASES: Record<string, string[]> = {
   meaning: ['meaning', 'definition', 'translation', 'chinese', 'zh', '释义', '中文'],
   pos: ['pos', 'part_of_speech', 'part of speech', 'partofspeech', '词性'],
   example: ['example', 'ex', 'sentence', 'example_sentence', 'example sentence', '例句'],
+  exampleZh: ['example_translation', 'example_zh', 'examplezh', '例句翻译', '例句中文'],
 }
 
 function canonicalHeader(value: string): string | null {
@@ -69,6 +70,17 @@ function cleanString(value: unknown): string {
 
 function fieldFromObject(record: Record<string, unknown>, canonical: string): string {
   const aliases = HEADER_ALIASES[canonical]
+  if (canonical === 'exampleZh') {
+    for (const [key, value] of Object.entries(record)) {
+      const normalized = key.trim().toLowerCase().replace(/[\s-]+/g, '_')
+      if (!HEADER_ALIASES.example.some((alias) => alias.toLowerCase().replace(/[\s-]+/g, '_') === normalized)) continue
+      const first = Array.isArray(value) ? value[0] : value
+      if (first && typeof first === 'object') {
+        const object = first as Record<string, unknown>
+        return cleanString(object.zh ?? object.translation ?? object.chinese)
+      }
+    }
+  }
   for (const [key, value] of Object.entries(record)) {
     const normalized = key.trim().toLowerCase().replace(/[\s-]+/g, '_')
     if (!aliases.some((alias) => alias.toLowerCase().replace(/[\s-]+/g, '_') === normalized)) continue
@@ -102,7 +114,7 @@ function hashWord(value: string): string {
 }
 
 function toWord(
-  values: { word: string; phonetic: string; meaning: string; pos: string; example: string },
+  values: { word: string; phonetic: string; meaning: string; pos: string; example: string; exampleZh?: string },
   index: number,
   seen: Set<string>,
 ): Word | null {
@@ -125,6 +137,7 @@ function toWord(
     meaning,
     pos,
     example,
+    exampleZh: cleanString(values.exampleZh) || undefined,
     decks: [],
   }
 }
@@ -140,7 +153,7 @@ export function parseVocabularyFile(filename: string, text: string): ImportResul
     if (!rows.length) return { words, skipped }
     const mapped = rows[0].map(canonicalHeader)
     const hasHeader = mapped.some(Boolean)
-    const indexes: Record<string, number> = { word: 0, phonetic: 1, meaning: 2, pos: 3, example: 4 }
+    const indexes: Record<string, number> = { word: 0, phonetic: 1, meaning: 2, pos: 3, example: 4, exampleZh: -1 }
     if (hasHeader) {
       for (const key of Object.keys(indexes)) indexes[key] = mapped.indexOf(key)
     }
@@ -154,6 +167,7 @@ export function parseVocabularyFile(filename: string, text: string): ImportResul
           meaning: indexes.meaning >= 0 ? row[indexes.meaning] ?? '' : '',
           pos: indexes.pos >= 0 ? row[indexes.pos] ?? '' : '',
           example: indexes.example >= 0 ? row[indexes.example] ?? '' : '',
+          exampleZh: indexes.exampleZh >= 0 ? row[indexes.exampleZh] ?? '' : '',
         },
         index,
         seen,
@@ -168,14 +182,14 @@ export function parseVocabularyFile(filename: string, text: string): ImportResul
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('This file is not valid JSON.')
+    throw new Error('这个文件不是有效的 JSON 格式。')
   }
   const candidates = Array.isArray(parsed)
     ? parsed
     : parsed && typeof parsed === 'object' && Array.isArray((parsed as { words?: unknown }).words)
       ? (parsed as { words: unknown[] }).words
       : null
-  if (!candidates) throw new Error('JSON must contain an array of words or a { "words": [...] } object.')
+  if (!candidates) throw new Error('JSON 必须是单词数组，或者包含 "words" 数组的对象。')
 
   for (const [index, candidate] of candidates.entries()) {
     if (!candidate || typeof candidate !== 'object') {
@@ -190,6 +204,7 @@ export function parseVocabularyFile(filename: string, text: string): ImportResul
         meaning: fieldFromObject(record, 'meaning'),
         pos: fieldFromObject(record, 'pos'),
         example: fieldFromObject(record, 'example'),
+        exampleZh: fieldFromObject(record, 'exampleZh'),
       },
       index,
       seen,
@@ -201,7 +216,7 @@ export function parseVocabularyFile(filename: string, text: string): ImportResul
 }
 
 export const CSV_TEMPLATE =
-  'word,phonetic,meaning,part_of_speech,example\r\nserendipity,/ˌserənˈdɪpəti/,意外发现珍奇事物的运气,n.,Finding the book was pure serendipity.\r\n'
+  'word,phonetic,meaning,part_of_speech,example,example_translation\r\nserendipity,/ˌserənˈdɪpəti/,意外发现珍奇事物的运气,n.,Finding the book was pure serendipity.,发现这本书纯属意外的好运。\r\n'
 
 export const JSON_TEMPLATE = JSON.stringify(
   [
@@ -211,6 +226,7 @@ export const JSON_TEMPLATE = JSON.stringify(
       meaning: '意外发现珍奇事物的运气',
       part_of_speech: 'n.',
       example: 'Finding the book was pure serendipity.',
+      example_translation: '发现这本书纯属意外的好运。',
     },
   ],
   null,

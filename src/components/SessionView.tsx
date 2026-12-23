@@ -59,7 +59,7 @@ function AudioButton({
   word,
   notify,
   large = false,
-  label = 'Hear pronunciation',
+  label = '播放发音',
 }: {
   word: Word
   notify: Notify
@@ -68,7 +68,7 @@ function AudioButton({
 }) {
   const play = () => {
     if (!speakWord(word)) {
-      notify('Pronunciation is not available in this browser.', 'default')
+      notify('当前浏览器不支持语音朗读。', 'default')
     }
   }
   return (
@@ -108,7 +108,7 @@ function FeedbackPanel({
         </span>
         <div className="min-w-0 flex-1">
           <p className={`font-bold ${correct ? 'text-forest-dark' : 'text-[#9d4438]'}`}>
-            {correct ? 'That’s right.' : 'Not quite — it’ll come back this session.'}
+            {correct ? '回答正确！' : '还不对——这个词稍后会在本次学习中再次出现。'}
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
             <span className="display-word text-xl font-semibold text-ink">{word.word}</span>
@@ -119,13 +119,14 @@ function FeedbackPanel({
           <div className="mt-3 border-l-2 border-black/10 pl-3 text-sm italic leading-relaxed text-muted">
             “{word.example}”
           </div>
+          {word.exampleZh && <p className="mt-1.5 text-xs leading-relaxed text-muted">{word.exampleZh}</p>}
         </div>
       </div>
       <button
         onClick={onContinue}
         className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 text-sm font-bold text-white transition hover:bg-[#24453e] active:scale-[.99] sm:ml-11 sm:w-auto"
       >
-        Continue
+        继续
         <ArrowRight size={16} />
       </button>
     </div>
@@ -168,7 +169,7 @@ function ChoiceCard({
   return (
     <div>
       <div className="text-center">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Choose the closest meaning</p>
+        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">选择最接近的中文意思</p>
         <div className="flex items-center justify-center gap-3">
           <h2 className="display-word text-balance text-[3.35rem] font-semibold leading-none text-ink sm:text-[4.5rem]">{word.word}</h2>
           <AudioButton word={word} notify={notify} />
@@ -256,21 +257,21 @@ function SpellingCard({
     <div>
       {isDictation ? (
         <div className="text-center">
-          <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Listen and spell what you hear</p>
+          <p className="mb-5 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">听发音，拼写你听到的单词</p>
           {!speechUnsupported ? (
             <>
               <div className="relative mx-auto grid h-28 w-28 place-items-center">
                 <span className="absolute inset-2 rounded-full bg-forest/10 animate-pulse-soft" />
-                <div className="relative"><AudioButton word={word} notify={notify} large label="Play word" /></div>
+                <div className="relative"><AudioButton word={word} notify={notify} large label="播放单词发音" /></div>
               </div>
-              <p className="mt-3 text-sm font-medium text-muted">Tap to hear it again</p>
+              <p className="mt-3 text-sm font-medium text-muted">点击可以再听一遍</p>
             </>
           ) : (
             <div className="mx-auto max-w-lg rounded-2xl bg-sun-soft px-5 py-4 text-left">
               <div className="flex items-start gap-3">
                 <Lightbulb size={19} className="mt-0.5 shrink-0 text-[#a66b18]" />
                 <div>
-                  <p className="text-sm font-bold text-[#76501c]">Audio isn’t available here, so use this clue</p>
+                  <p className="text-sm font-bold text-[#76501c]">当前设备无法播放语音，请根据提示拼写</p>
                   <p className="mt-2 text-sm font-medium text-ink">{word.meaning}</p>
                   <p className="mt-1 text-sm italic text-muted">“{maskedExample}”</p>
                 </div>
@@ -280,14 +281,14 @@ function SpellingCard({
         </div>
       ) : (
         <div className="text-center">
-          <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Spell the English word</p>
+          <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">根据中文意思拼写英文单词</p>
           <span className="inline-block rounded-lg bg-black/[0.045] px-2 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{word.pos}</span>
           <h2 className="display-word mx-auto mt-3 max-w-2xl text-balance text-[2.25rem] font-semibold leading-[1.16] text-ink sm:text-[3.1rem]">{word.meaning}</h2>
         </div>
       )}
 
       <form onSubmit={submit} className={`${isDictation ? 'mt-7' : 'mt-8'} mx-auto max-w-xl`}>
-        <label htmlFor={`answer-${word.id}`} className="sr-only">Your answer</label>
+        <label htmlFor={`answer-${word.id}`} className="sr-only">输入答案</label>
         <div className="relative">
           <input
             id={`answer-${word.id}`}
@@ -300,7 +301,7 @@ function SpellingCard({
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="done"
-            placeholder="Type the word…"
+            placeholder="在这里输入英文单词…"
             className={`display-word h-[64px] w-full rounded-2xl border-2 bg-[#fbfbf7] px-5 pr-14 text-center text-2xl font-semibold text-ink placeholder:text-[#a8b3af] transition focus:bg-white focus:outline-none sm:text-[1.75rem] ${
               correct === true
                 ? 'border-forest bg-forest-soft'
@@ -318,7 +319,7 @@ function SpellingCard({
             disabled={!answer.trim()}
             className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#b9c8c3] disabled:shadow-none"
           >
-            Check answer
+            检查答案
             <ArrowRight size={17} />
           </button>
         )}
@@ -353,7 +354,7 @@ function Flashcard({
   return (
     <div>
       <div className="text-center">
-        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">Recall the meaning, then check</p>
+        <p className="mb-4 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">先回忆中文意思，再翻面检查</p>
         <div className="flex items-center justify-center gap-3">
           <h2 className="display-word text-balance text-[3.4rem] font-semibold leading-none text-ink sm:text-[4.7rem]">{word.word}</h2>
           <AudioButton word={word} notify={notify} />
@@ -369,9 +370,9 @@ function Flashcard({
             className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
           >
             <Eye size={18} />
-            Show meaning
+            显示中文意思
           </button>
-          <p className="mt-3 text-xs text-muted">Take a breath. Try to recall it first.</p>
+          <p className="mt-3 text-xs text-muted">别着急，先在脑海里想一想。</p>
         </div>
       ) : (
         <div className="animate-fade-up">
@@ -381,16 +382,17 @@ function Flashcard({
             <div className="mx-auto mt-4 max-w-xl border-t border-line pt-4 text-sm italic leading-relaxed text-muted">
               “{word.example}”
             </div>
+            {word.exampleZh && <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-muted">{word.exampleZh}</p>}
           </div>
 
           <div className="mt-6">
-            <p className="mb-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-muted">How well did you remember?</p>
+            <p className="mb-3 text-center text-xs font-bold uppercase tracking-[0.14em] text-muted">刚才记得怎么样？</p>
             <div className="grid grid-cols-4 gap-2">
               {[
-                { quality: 2, label: 'Again', detail: 'Reset', className: 'bg-coral-soft text-[#9d4438] hover:bg-[#f5d8d2]' },
-                { quality: 3, label: 'Hard', detail: 'Shorter', className: 'bg-sun-soft text-[#895917] hover:bg-[#fbe4bb]' },
-                { quality: 4, label: 'Good', detail: 'On track', className: 'bg-forest text-white hover:bg-forest-dark' },
-                { quality: 5, label: 'Easy', detail: 'Longer', className: 'bg-lilac-soft text-[#544e85] hover:bg-[#dedaf0]' },
+                { quality: 2, label: '忘了', detail: '重新学习', className: 'bg-coral-soft text-[#9d4438] hover:bg-[#f5d8d2]' },
+                { quality: 3, label: '困难', detail: '缩短间隔', className: 'bg-sun-soft text-[#895917] hover:bg-[#fbe4bb]' },
+                { quality: 4, label: '记得', detail: '正常复习', className: 'bg-forest text-white hover:bg-forest-dark' },
+                { quality: 5, label: '很简单', detail: '延长间隔', className: 'bg-lilac-soft text-[#544e85] hover:bg-[#dedaf0]' },
               ].map((grade) => (
                 <button
                   key={grade.quality}
@@ -427,34 +429,34 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
           <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.7rem] bg-forest text-white shadow-[0_14px_32px_rgba(31,111,98,.27)]">
             <Sparkles size={34} />
           </div>
-          <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-forest">Session complete</p>
-          <h1 className="display-word mt-2 text-balance text-[2.5rem] font-semibold leading-[1.06] text-ink sm:text-[3.1rem]">A little wiser than a minute ago.</h1>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-forest">本次学习完成</p>
+          <h1 className="display-word mt-2 text-balance text-[2.5rem] font-semibold leading-[1.06] text-ink sm:text-[3.1rem]">又比刚才多记住了一点。</h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
-            You worked through {session.initialCount} {session.initialCount === 1 ? 'word' : 'words'}. Every missed word came back before the session ended.
+            你完成了 {session.initialCount} 个单词。刚才答错的词，都在结束前重新出现并复习了一遍。
           </p>
 
           <div className="mt-8 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-white/70 py-5">
             <div className="px-2">
               <p className="display-word text-3xl font-semibold text-ink">{accuracy}%</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">first-try</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">一次答对率</p>
             </div>
             <div className="px-2">
               <p className="display-word text-3xl font-semibold text-ink">+{day.xp}</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">XP today</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">今日经验</p>
             </div>
             <div className="px-2">
               <p className="display-word text-3xl font-semibold text-ink">{streak}</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">day streak</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">连续学习天数</p>
             </div>
           </div>
 
           <div className="mt-7 flex flex-col items-center justify-center gap-5 sm:flex-row">
-            <ProgressRing value={goalPercent} size={92} stroke={8} label={`${goalPercent}%`} sublabel="goal" />
+            <ProgressRing value={goalPercent} size={92} stroke={8} label={`${goalPercent}%`} sublabel="每日目标" />
             <div className="text-center sm:text-left">
               <p className="font-bold text-ink">
-                {day.studied.length >= state.settings.dailyGoal ? 'Daily goal reached!' : `${Math.max(0, state.settings.dailyGoal - day.studied.length)} words left to today’s goal`}
+                {day.studied.length >= state.settings.dailyGoal ? '今日目标已完成！' : `距离今日目标还差 ${Math.max(0, state.settings.dailyGoal - day.studied.length)} 个词`}
               </p>
-              <p className="mt-1 text-sm text-muted">{day.studied.length} of {state.settings.dailyGoal} studied today</p>
+              <p className="mt-1 text-sm text-muted">今天已学习 {day.studied.length} / {state.settings.dailyGoal} 个词</p>
             </div>
           </div>
 
@@ -462,7 +464,7 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
             onClick={onExit}
             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
           >
-            Back to overview
+            返回学习首页
             <ArrowRight size={17} />
           </button>
         </div>
@@ -484,8 +486,8 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
   if (!current) {
     return (
       <div className="paper-card mx-auto mt-10 max-w-lg p-8 text-center">
-        <p className="font-bold text-ink">This word is no longer in the active vocabulary file.</p>
-        <button onClick={onExit} className="mt-4 rounded-xl bg-forest px-5 py-2.5 text-sm font-bold text-white">Return to study</button>
+        <p className="font-bold text-ink">当前词库中已经找不到这个单词。</p>
+        <button onClick={onExit} className="mt-4 rounded-xl bg-forest px-5 py-2.5 text-sm font-bold text-white">返回学习首页</button>
       </div>
     )
   }
@@ -502,10 +504,10 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Leave this session? Your completed answers are saved, and unfinished cards will return next time.')) onExit()
+              if (window.confirm('要退出本次学习吗？已经完成的题目会保存，未完成的单词下次会继续出现。')) onExit()
             }}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-paper/85 text-ink transition hover:border-sage hover:bg-white"
-            aria-label="Leave session"
+            aria-label="退出本次学习"
           >
             <ChevronLeft size={21} />
           </button>
@@ -514,9 +516,9 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
               <div className="flex min-w-0 items-center gap-2">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest-soft text-forest"><ModeIcon mode={session.mode} size={15} /></span>
                 <span className="truncate text-sm font-bold text-ink">{MODE_LABELS[session.mode]}</span>
-                {currentItem.isRetry && <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-coral">Retry</span>}
+                {currentItem.isRetry && <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-coral">重新复习</span>}
               </div>
-              <span className="shrink-0 text-xs font-semibold text-muted">{session.queue.length} to go</span>
+              <span className="shrink-0 text-xs font-semibold text-muted">还剩 {session.queue.length} 个</span>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#dfe6e1]">
               <div className="h-full rounded-full bg-forest transition-[width] duration-500" style={{ width: `${percent}%` }} />
@@ -541,7 +543,7 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
       </section>
 
       <p className="mt-4 text-center text-[11px] leading-relaxed text-muted">
-        <span className="font-bold text-forest">Remembered</span> cards move further apart. <span className="font-bold text-coral">Missed</span> cards reset and return before you finish.
+        <span className="font-bold text-forest">答对的词</span>会隔更久再复习；<span className="font-bold text-coral">答错的词</span>会重置进度，并在本次学习结束前再次出现。
       </p>
     </div>
   )

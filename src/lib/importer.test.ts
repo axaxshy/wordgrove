@@ -45,6 +45,7 @@ describe('custom deck importer', () => {
     expect(result.words[0]).toMatchObject({
       word: 'meticulous',
       example: 'He kept meticulous records.',
+      exampleZh: '他保存了详细的记录。',
     })
   })
 
@@ -56,7 +57,7 @@ describe('custom deck importer', () => {
   })
 
   it('rejects malformed JSON with a useful error', () => {
-    expect(() => parseVocabularyFile('deck.json', '{nope')).toThrow('not valid JSON')
-    expect(() => parseVocabularyFile('deck.json', '{"foo": 1}')).toThrow('array of words')
+    expect(() => parseVocabularyFile('deck.json', '{nope')).toThrow('不是有效的 JSON')
+    expect(() => parseVocabularyFile('deck.json', '{"foo": 1}')).toThrow('单词数组')
   })
 })

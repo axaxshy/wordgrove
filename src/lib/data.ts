@@ -21,10 +21,10 @@ function isWord(value: unknown): value is Word {
 export async function loadBuiltInWords(): Promise<Word[]> {
   const url = new URL('data/words.json', document.baseURI)
   const response = await fetch(url)
-  if (!response.ok) throw new Error(`Vocabulary file returned ${response.status}.`)
+  if (!response.ok) throw new Error(`单词文件请求失败（状态码 ${response.status}）。`)
   const data = (await response.json()) as WordFile
   if (!Array.isArray(data.words) || !data.words.every(isWord)) {
-    throw new Error('The local vocabulary file is malformed.')
+    throw new Error('本地单词文件格式不正确。')
   }
   return data.words
 }

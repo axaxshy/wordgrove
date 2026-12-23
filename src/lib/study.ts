@@ -12,17 +12,17 @@ import { dateKey, endOfDay, startOfDay } from './date'
 import { isDue, scheduleReview } from './scheduler'
 
 export const MODE_LABELS: Record<PracticeMode, string> = {
-  choice: 'English → 中文',
-  spell: '中文 → English',
-  dictation: 'Dictation',
-  flashcard: 'Flashcards',
+  choice: '英译中',
+  spell: '中译英',
+  dictation: '听音拼写',
+  flashcard: '闪卡自评',
 }
 
 export const MODE_DESCRIPTIONS: Record<PracticeMode, string> = {
-  choice: 'Pick the right meaning',
-  spell: 'Recall the English word',
-  dictation: 'Listen and spell',
-  flashcard: 'Flip and self-grade',
+  choice: '看英文，选中文释义',
+  spell: '看中文，拼出英文单词',
+  dictation: '听发音，拼写单词',
+  flashcard: '先回忆，再翻面自评',
 }
 
 export const MODE_SHORT_LABELS: Record<PracticeMode, string> = {

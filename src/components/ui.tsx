@@ -32,7 +32,7 @@ export function ProgressRing({
       className={`relative inline-grid shrink-0 place-items-center ${className}`}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`${Math.round(clamped)} percent complete`}
+      aria-label={`已完成 ${Math.round(clamped)}%`}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={track} strokeWidth={stroke} />
@@ -118,7 +118,7 @@ export function Toast({
           {tone === 'error' ? <X size={16} strokeWidth={2.5} /> : <Check size={16} strokeWidth={2.5} />}
         </span>
         <p className="text-sm font-semibold leading-snug text-ink">{message}</p>
-        <button onClick={onClose} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-black/5 hover:text-ink" aria-label="Dismiss notification">
+        <button onClick={onClose} className="ml-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition hover:bg-black/5 hover:text-ink" aria-label="关闭提示">
           <X size={15} />
         </button>
       </div>

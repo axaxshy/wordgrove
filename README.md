@@ -1,6 +1,6 @@
 # Wordgrove
 
-A calm, single-user English vocabulary PWA. It ships with 5,481 high-frequency CET-4/CET-6 words, schedules reviews with SM-2, and keeps every piece of learning data on the device.
+A calm, single-user English vocabulary PWA with a Chinese learner interface. English is reserved for the material being learned: words, IPA, spelling input, and example sentences. It ships with 5,481 high-frequency CET-4/CET-6 words, schedules reviews with SM-2, and keeps every piece of learning data on the device.
 
 There is no backend, account system, analytics, LLM, or runtime API. The production site is plain static files in `dist/` and uses relative URLs, so the same build works at a GitHub Pages project path or at a Cloudflare Pages root domain.
 
@@ -59,7 +59,7 @@ Any static file host works the same way: upload the contents of `dist/`.
 
 ## Custom vocabulary files
 
-Open **Decks → Import a deck** and choose or drop a `.json` or `.csv` file. Processing stays in the browser. Every valid row needs all five non-empty fields:
+Open **Decks → Import a deck** and choose or drop a `.json` or `.csv` file. Processing stays in the browser. Every valid row needs all five required non-empty fields; an example translation is optional:
 
 | Field | Accepted aliases |
 | --- | --- |
@@ -68,13 +68,14 @@ Open **Decks → Import a deck** and choose or drop a `.json` or `.csv` file. Pr
 | `meaning` | `definition`, `translation`, `chinese`, `zh`, `释义`, `中文` |
 | `part_of_speech` | `pos`, `partOfSpeech`, `词性` |
 | `example` | `sentence`, `example_sentence`, `ex`, `例句` |
+| `example_translation` (optional) | `example_zh`, `exampleZh`, `例句翻译`, `例句中文` |
 
 CSV may use standard headers or the aliases above:
 
 ```csv
-word,phonetic,meaning,part_of_speech,example
-lucid,ˈluːsɪd,清晰易懂的,adj.,She gave a lucid explanation.
-serene,səˈriːn,宁静的,adj.,"The lake was calm, serene, and still."
+word,phonetic,meaning,part_of_speech,example,example_translation
+lucid,ˈluːsɪd,清晰易懂的,adj.,She gave a lucid explanation.,她给出了清晰易懂的解释。
+serene,səˈriːn,宁静的,adj.,"The lake was calm, serene, and still.",那片湖平静、安宁，水波不兴。
 ```
 
 JSON may be a top-level array or `{ "words": [...] }`:
@@ -86,7 +87,8 @@ JSON may be a top-level array or `{ "words": [...] }`:
     "phonetic": "ˈluːsɪd",
     "meaning": "清晰易懂的",
     "part_of_speech": "adj.",
-    "example": "She gave a lucid explanation."
+    "example": "She gave a lucid explanation.",
+    "example_translation": "她给出了清晰易懂的解释。"
   }
 ]
 ```
