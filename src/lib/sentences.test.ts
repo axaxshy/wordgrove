@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Word } from '../types'
 import vocabulary from '../../public/data/words.json'
-import { buildClozeTask, buildSentenceTask, sentenceMatches } from './sentences'
+import { buildClozeTask, buildSentenceTask, sentenceMatches, sentenceReadiness } from './sentences'
 
 const word = (overrides: Partial<Word> = {}): Word => ({
   id: 'w-make',
@@ -61,5 +61,35 @@ describe('sentence-based exercises', () => {
       expect(entry.example.trim().length).toBeGreaterThan(0)
       expect(entry.exampleZh?.trim().length).toBeGreaterThan(0)
     }
+  })
+
+  it('unlocks sentence assembly only when the surrounding words are already known', () => {
+    const target = word()
+    const surroundings = ['she', 'like', 'to', 'bread', 'at', 'home'].map((text, index) =>
+      word({ id: `support-${index}`, word: text, example: `${text}.`, pos: 'other' }),
+    )
+    const deck = [target, ...surroundings]
+    const learned = (id: string) => ({ [id]: { correct: 2, repetitions: 1 } })
+
+    expect(sentenceReadiness(target, deck, {}).ready).toBe(false)
+    expect(
+      sentenceReadiness(target, deck, {
+        ...learned(target.id),
+        ...learned('support-0'),
+        ...learned('support-1'),
+        ...learned('support-2'),
+        ...learned('support-3'),
+        ...learned('support-4'),
+      }).ratio,
+    ).toBeCloseTo(5 / 6)
+    expect(
+      sentenceReadiness(target, deck, {
+        ...learned('support-0'),
+        ...learned('support-1'),
+        ...learned('support-2'),
+        ...learned('support-3'),
+        ...learned('support-4'),
+      }).ready,
+    ).toBe(true)
   })
 })

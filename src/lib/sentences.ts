@@ -19,6 +19,13 @@ export interface SentenceTask {
   tiles: SentenceTile[]
 }
 
+export interface SentenceReadiness {
+  known: number
+  total: number
+  ratio: number
+  ready: boolean
+}
+
 const ENGLISH_WORD = /[A-Za-z]+(?:[’'][A-Za-z]+)?/g
 
 function normalize(value: string): string {
@@ -136,4 +143,43 @@ export function sentenceMatches(answer: string[], selected: string[]): boolean {
       .replace(/\s+/g, ' ')
       .trim()
   return clean(answer) === clean(selected)
+}
+
+/**
+ * Sentence assembly is only appropriate when the example is mostly made of
+ * words the learner has already met. A word can be remembered well while its
+ * example still contains five unknown content words; in that case we keep
+ * practising the word in isolation and unlock the sentence later.
+ */
+export function sentenceReadiness(
+  word: Word,
+  deckWords: Word[],
+  progress: Record<string, { correct: number; repetitions: number }>,
+  threshold = 0.8,
+): SentenceReadiness {
+  const matches = [...word.example.matchAll(ENGLISH_WORD)]
+  const content: string[] = []
+  for (const [index, match] of matches.entries()) {
+    const token = match[0]
+    // Proper names in the middle of a sentence are not vocabulary to learn.
+    if (index > 0 && /^[A-Z]/.test(token)) continue
+    // Target-word forms are what this exercise is meant to practise.
+    if (targetMatchScore(token, word.word) > 0) continue
+    content.push(token)
+  }
+
+  let known = 0
+  for (const token of content) {
+    let best: { id: string; score: number } | null = null
+    for (const candidate of deckWords) {
+      const score = targetMatchScore(token, candidate.word)
+      if (score > (best?.score ?? 0)) best = { id: candidate.id, score }
+    }
+    const state = best ? progress[best.id] : undefined
+    if (state && state.correct >= 1 && state.repetitions >= 1) known += 1
+  }
+
+  const total = content.length
+  const ratio = total === 0 ? 1 : known / total
+  return { known, total, ratio, ready: ratio >= threshold }
 }

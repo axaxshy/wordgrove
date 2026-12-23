@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, type AppState, type Word, type WordProgress } from '../types'
+import { DEFAULT_SETTINGS, type AppState, type PromptMode, type Word, type WordProgress } from '../types'
 import { dateKey } from './date'
 import { answerCurrentWord, buildQueue, createSession, exposeCurrentWord } from './study'
 
@@ -56,7 +56,7 @@ const seenOnly = (dueAt = NOW - 1000): WordProgress => ({
 function finishMixedLesson(
   initial: AppState,
   words: Word[],
-  options: { missOnce?: Set<string> } = {},
+  options: { missOnce?: Set<string>; seenModes?: PromptMode[] } = {},
 ): AppState {
   let current = initial
   let step = 0
@@ -65,6 +65,7 @@ function finishMixedLesson(
   while (current.session?.queue.length) {
     step += 1
     const item = current.session.queue[0]
+    options.seenModes?.push(item.promptMode ?? 'choice')
     const word = byId.get(item.wordId)
     if (!word) throw new Error(`Missing test word ${item.wordId}`)
     const now = NOW + step * 1000
@@ -178,7 +179,6 @@ describe('answering the current card', () => {
       'intro',
       'intro',
       'choice',
-      'sentence',
     ])
     expect(current.progress['w-0']).toMatchObject({ repetitions: 0, correct: 0 })
     expect(current.days[dateKey(NOW)].newWords).toBe(1)
@@ -186,15 +186,15 @@ describe('answering the current card', () => {
   })
 
   it('stages prompts from recognition to recall and only then dictation', () => {
-    const word = makeWord(0)
+    const word: Word = { ...makeWord(0), word: 'focus', example: 'focus.' }
     const at = (overrides: Partial<WordProgress>): WordProgress => ({ ...seenOnly(), ...overrides })
     const modeFor = (value: WordProgress) => {
       const current = state({ progress: { 'w-0': value }, settings: { ...DEFAULT_SETTINGS, newPerDay: 1 } })
       return createSession(current, [word], 'mixed', NOW)?.queue[0].promptMode
     }
     expect(modeFor(at({ repetitions: 1, correct: 1 }))).toBe('choice')
-    expect(modeFor(at({ repetitions: 1, correct: 2 }))).toBe('spell')
-    expect(modeFor(at({ repetitions: 2, correct: 3 }))).toBe('dictation')
+    expect(modeFor(at({ repetitions: 1, correct: 2 }))).toBe('cloze')
+    expect(modeFor(at({ repetitions: 2, correct: 3 }))).toBe('sentence')
     expect(modeFor(at({ repetitions: 0, correct: 3 }))).toBe('choice')
   })
 
@@ -205,16 +205,18 @@ describe('answering the current card', () => {
     expect(lesson).not.toBeNull()
     expect(lesson?.queue.map((item) => item.promptMode)).toEqual(['intro', 'intro', 'intro'])
     current.session = lesson
-    current = finishMixedLesson(current, words)
+    const firstLessonModes: PromptMode[] = []
+    current = finishMixedLesson(current, words, { seenModes: firstLessonModes })
 
     expect(current.session?.queue).toEqual([])
     expect(current.session?.bonusXp).toBe(20)
-    expect(current.session?.bestCombo).toBe(6)
-    expect(current.session?.gradedCount).toBe(6)
+    expect(current.session?.bestCombo).toBe(3)
+    expect(current.session?.gradedCount).toBe(3)
     expect(current.session?.introCount).toBe(3)
-    expect(current.totalXp).toBe(65)
-    expect(current.journey.all).toEqual({ completedLessons: 1, bestCombo: 6 })
-    expect(current.days[dateKey(NOW)].xp).toBe(65)
+    expect(new Set(firstLessonModes)).toEqual(new Set(['intro', 'choice']))
+    expect(current.totalXp).toBe(50)
+    expect(current.journey.all).toEqual({ completedLessons: 1, bestCombo: 3 })
+    expect(current.days[dateKey(NOW)].xp).toBe(50)
   })
 
   it('clears the perfect bonus after a miss but still completes the lesson after the retry', () => {
@@ -224,8 +226,8 @@ describe('answering the current card', () => {
     current = finishMixedLesson(current, words, { missOnce: new Set(['w-0:first']) })
 
     expect(current.session?.bonusXp).toBe(0)
-    expect(current.session?.correctFirstTry).toBe(3)
-    expect(current.totalXp).toBe(25)
+    expect(current.session?.correctFirstTry).toBe(1)
+    expect(current.totalXp).toBe(15)
     expect(current.journey.all.completedLessons).toBe(4)
   })
 })

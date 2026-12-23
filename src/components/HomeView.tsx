@@ -201,7 +201,7 @@ export function HomeView({ state, words, onStart, onStartLesson, onNavigate }: H
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-extrabold">继续第 {nextLesson} 关</span>
                   <span className="mt-0.5 block text-[11px] font-bold text-white/75">
-                    {preview.due > 0 ? `先复习 ${Math.min(preview.due, lessonCardCount)} 个到期词` : `${lessonCardCount} 个新词 · 约 15 步互动`}
+                    {preview.due > 0 ? `先复习 ${Math.min(preview.due, lessonCardCount)} 个到期词` : `${lessonCardCount} 个新词 · 先认识再选择`}
                   </span>
                 </span>
                 <ChevronRight size={22} className="shrink-0 transition group-hover:translate-x-1" />

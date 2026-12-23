@@ -12,7 +12,7 @@ import type {
 } from '../types'
 import { dateKey, endOfDay, startOfDay } from './date'
 import { isDue, scheduleReview } from './scheduler'
-import { buildClozeTask } from './sentences'
+import { sentenceReadiness } from './sentences'
 
 export const MODE_LABELS: Record<PracticeMode, string> = {
   choice: '英译中',
@@ -41,20 +41,26 @@ export const LESSON_SIZE = 5
  * Gradually move a word from recognition to recall and then dictation.
  * Nothing unseen is ever sent straight to spelling.
  */
-function stagedPromptMode(progress: WordProgress | undefined, position: number): PromptMode {
+function stagedPromptMode(
+  progress: WordProgress | undefined,
+  position: number,
+  sentenceIsReady: boolean,
+): PromptMode {
   if (!progress) return 'intro'
   if (progress.repetitions === 0 || progress.correct === 0) return 'choice'
 
   if (progress.repetitions >= 2 && progress.correct >= 3) {
-    const production: PromptMode[] = ['dictation', 'sentence', 'spell', 'cloze']
+    const production: PromptMode[] = sentenceIsReady
+      ? ['sentence', 'dictation', 'cloze', 'spell']
+      : ['spell', 'cloze', 'dictation', 'flashcard']
     return production[position % production.length]
   }
   if (progress.repetitions >= 1 && progress.correct >= 2) {
-    const recall: PromptMode[] = ['spell', 'cloze', 'sentence', 'flashcard']
+    const recall: PromptMode[] = ['cloze', 'spell', 'flashcard', 'choice']
     return recall[position % recall.length]
   }
 
-  const recognition: PromptMode[] = ['choice', 'cloze', 'flashcard', 'sentence']
+  const recognition: PromptMode[] = ['choice', 'flashcard', 'choice', 'choice']
   return recognition[position % recognition.length]
 }
 
@@ -120,9 +126,13 @@ export function createSession(
   const wordMap = new Map(words.map((word) => [word.id, word]))
   const queue = (mode === 'mixed' ? fullQueue.slice(0, LESSON_SIZE) : fullQueue).map((item, index) => {
     const progress = state.progress[item.wordId]
+    const word = wordMap.get(item.wordId)
+    const sentenceIsReady = word
+      ? sentenceReadiness(word, words, state.progress).ready
+      : false
     const promptMode: PromptMode =
       mode === 'mixed'
-        ? stagedPromptMode(progress, index)
+        ? stagedPromptMode(progress, index, sentenceIsReady)
         : !progress
           ? 'intro'
           : progress.repetitions === 0 || progress.correct === 0
@@ -139,10 +149,7 @@ export function createSession(
     mode,
     queue,
     initialCount: queue.length,
-    gradedCount: queue.reduce(
-      (total, item) => total + (item.promptMode === 'intro' ? 2 : 1),
-      0,
-    ),
+    gradedCount: queue.length,
     answered: 0,
     correctFirstTry: 0,
     startedAt: now,
@@ -184,19 +191,9 @@ export function exposeCurrentWord(state: AppState, word: Word, now = Date.now())
   }
 
   let queue = session.queue.slice(1)
-  const followUps: QueueItem[] = [
-    { wordId: word.id, isRetry: false, promptMode: 'choice' },
-    {
-      wordId: word.id,
-      isRetry: false,
-      promptMode:
-        session.introCount % 2 === 0 && buildClozeTask(word) ? 'cloze' : 'sentence',
-    },
-  ]
-  let insertAt = Math.min(2, queue.length)
-  queue = [...queue.slice(0, insertAt), followUps[0], ...queue.slice(insertAt)]
-  insertAt = Math.min(Math.max(insertAt + 2, 4), queue.length)
-  queue = [...queue.slice(0, insertAt), followUps[1], ...queue.slice(insertAt)]
+  const followUp: QueueItem = { wordId: word.id, isRetry: false, promptMode: 'choice' }
+  const insertAt = Math.min(2, queue.length)
+  queue = [...queue.slice(0, insertAt), followUp, ...queue.slice(insertAt)]
 
   return {
     ...state,

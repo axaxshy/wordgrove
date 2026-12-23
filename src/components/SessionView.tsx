@@ -368,7 +368,7 @@ function IntroCard({
       </div>
 
       <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-muted">
-        先看懂它的意思和例句。认识以后，会先用选择题帮你回忆，再通过选词填空或词块拼句把它放回语境里。
+        先看懂它的意思和例句。本次关卡只用选择题帮你回忆；以后再按掌握程度逐步解锁选词填空、拼写和整句拼句，不会一上来让你写完整句子。
       </p>
       <button
         type="button"
