@@ -63,15 +63,31 @@ function AudioButton({
   notify,
   large = false,
   label = '播放发音',
+  onUnavailable,
 }: {
   word: Word
   notify: Notify
   large?: boolean
   label?: string
+  onUnavailable?: () => void
 }) {
+  const [speaking, setSpeaking] = useState(false)
+
   const play = () => {
-    if (!speakWord(word)) {
-      notify('当前浏览器不支持语音朗读。', 'default')
+    setSpeaking(false)
+    const reportUnavailable = () => {
+      setSpeaking(false)
+      onUnavailable?.()
+      notify('没有播放出声音。请确认媒体音量已打开，并检查系统是否安装了英语朗读语音。', 'error')
+    }
+    const started = speakWord(word, {
+      onStart: () => setSpeaking(true),
+      onEnd: () => setSpeaking(false),
+      onError: reportUnavailable,
+    })
+    if (!started) {
+      onUnavailable?.()
+      notify('当前浏览器不支持语音朗读，请换用 Safari 或 Chrome。', 'error')
     }
   }
   return (
@@ -79,10 +95,11 @@ function AudioButton({
       type="button"
       onClick={play}
       aria-label={label}
+      aria-busy={speaking}
       className={
         large
-          ? 'grid h-24 w-24 place-items-center rounded-full bg-forest text-white shadow-[0_14px_34px_rgba(31,111,98,.3)] transition hover:scale-[1.03] hover:bg-forest-dark active:scale-95'
-          : 'grid h-10 w-10 place-items-center rounded-full bg-forest-soft text-forest transition hover:bg-[#d4e8e1] active:scale-95'
+          ? `grid h-24 w-24 place-items-center rounded-full bg-forest text-white shadow-[0_14px_34px_rgba(31,111,98,.3)] transition hover:scale-[1.03] hover:bg-forest-dark active:scale-95 ${speaking ? 'ring-4 ring-[#f5c56f]/70' : ''}`
+          : `grid h-10 w-10 place-items-center rounded-full bg-forest-soft text-forest transition hover:bg-[#d4e8e1] active:scale-95 ${speaking ? 'ring-4 ring-forest/15' : ''}`
       }
     >
       <Volume2 size={large ? 34 : 18} strokeWidth={2.1} />
@@ -242,7 +259,8 @@ function SpellingCard({
 
   useEffect(() => {
     if (isDictation && autoSpeak) {
-      if (!speakWord(word)) setSpeechUnsupported(true)
+      const started = speakWord(word, { onError: () => setSpeechUnsupported(true) })
+      if (!started) setSpeechUnsupported(true)
     }
     // The card is remounted for every word, so this intentionally runs once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -265,7 +283,15 @@ function SpellingCard({
             <>
               <div className="relative mx-auto grid h-28 w-28 place-items-center">
                 <span className="absolute inset-2 rounded-full bg-forest/10 animate-pulse-soft" />
-                <div className="relative"><AudioButton word={word} notify={notify} large label="播放单词发音" /></div>
+                <div className="relative">
+                  <AudioButton
+                    word={word}
+                    notify={notify}
+                    large
+                    label="播放单词发音"
+                    onUnavailable={() => setSpeechUnsupported(true)}
+                  />
+                </div>
               </div>
               <p className="mt-3 text-sm font-medium text-muted">点击可以再听一遍</p>
             </>
