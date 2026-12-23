@@ -16,7 +16,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
-import type { AppState, PracticeMode, Word } from '../types'
+import type { AppState, PromptMode, Word } from '../types'
 import { MODE_LABELS, allAvailableWords, getOrCreateDay } from '../lib/study'
 import { calculateStreak, dayProgressPercent } from '../lib/scheduler'
 import { speakWord, speechAvailable } from '../lib/speech'
@@ -29,6 +29,7 @@ interface SessionViewProps {
   words: Word[]
   onGrade: (quality: number) => void
   onExit: () => void
+  onIntro: () => void
   onNextLesson: () => void
   canContinueLesson: boolean
   notify: Notify
@@ -51,7 +52,8 @@ function shuffle<T>(items: T[]): T[] {
   return copy
 }
 
-function ModeIcon({ mode, size = 18 }: { mode: PracticeMode; size?: number }) {
+function ModeIcon({ mode, size = 18 }: { mode: PromptMode; size?: number }) {
+  if (mode === 'intro') return <Sparkles size={size} />
   if (mode === 'choice') return <BookOpen size={size} />
   if (mode === 'spell') return <PenLine size={size} />
   if (mode === 'dictation') return <Headphones size={size} />
@@ -63,31 +65,15 @@ function AudioButton({
   notify,
   large = false,
   label = '播放发音',
-  onUnavailable,
 }: {
   word: Word
   notify: Notify
   large?: boolean
   label?: string
-  onUnavailable?: () => void
 }) {
-  const [speaking, setSpeaking] = useState(false)
-
   const play = () => {
-    setSpeaking(false)
-    const reportUnavailable = () => {
-      setSpeaking(false)
-      onUnavailable?.()
-      notify('没有播放出声音。请确认媒体音量已打开，并检查系统是否安装了英语朗读语音。', 'error')
-    }
-    const started = speakWord(word, {
-      onStart: () => setSpeaking(true),
-      onEnd: () => setSpeaking(false),
-      onError: reportUnavailable,
-    })
-    if (!started) {
-      onUnavailable?.()
-      notify('当前浏览器不支持语音朗读，请换用 Safari 或 Chrome。', 'error')
+    if (!speakWord(word)) {
+      notify('当前浏览器不支持语音朗读。', 'default')
     }
   }
   return (
@@ -95,11 +81,10 @@ function AudioButton({
       type="button"
       onClick={play}
       aria-label={label}
-      aria-busy={speaking}
       className={
         large
-          ? `grid h-24 w-24 place-items-center rounded-full bg-forest text-white shadow-[0_14px_34px_rgba(31,111,98,.3)] transition hover:scale-[1.03] hover:bg-forest-dark active:scale-95 ${speaking ? 'ring-4 ring-[#f5c56f]/70' : ''}`
-          : `grid h-10 w-10 place-items-center rounded-full bg-forest-soft text-forest transition hover:bg-[#d4e8e1] active:scale-95 ${speaking ? 'ring-4 ring-forest/15' : ''}`
+          ? 'grid h-24 w-24 place-items-center rounded-full bg-forest text-white shadow-[0_14px_34px_rgba(31,111,98,.3)] transition hover:scale-[1.03] hover:bg-forest-dark active:scale-95'
+          : 'grid h-10 w-10 place-items-center rounded-full bg-forest-soft text-forest transition hover:bg-[#d4e8e1] active:scale-95'
       }
     >
       <Volume2 size={large ? 34 : 18} strokeWidth={2.1} />
@@ -148,6 +133,62 @@ function FeedbackPanel({
       >
         继续
         <ArrowRight size={16} />
+      </button>
+    </div>
+  )
+}
+
+function IntroCard({
+  word,
+  autoSpeak,
+  onIntro,
+  notify,
+}: {
+  word: Word
+  autoSpeak: boolean
+  onIntro: () => void
+  notify: Notify
+}) {
+  useEffect(() => {
+    if (autoSpeak) speakWord(word)
+    // Each newly introduced word gets a fresh card.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return (
+    <div className="text-center animate-fade-up">
+      <span className="inline-flex items-center gap-2 rounded-full bg-forest-soft px-3 py-1.5 text-[11px] font-bold text-forest">
+        <Sparkles size={14} /> 新词学习 · 先认识，不用拼写
+      </span>
+
+      <div className="mt-6 flex items-center justify-center gap-3">
+        <h2 className="display-word text-balance text-[3.35rem] font-semibold leading-none text-ink sm:text-[4.5rem]">{word.word}</h2>
+        <AudioButton word={word} notify={notify} />
+      </div>
+      <div className="mt-3 flex items-center justify-center gap-2 text-sm text-muted">
+        <span>/{word.phonetic}/</span>
+        <span className="text-line">•</span>
+        <span className="rounded-md bg-black/[0.045] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">{word.pos}</span>
+      </div>
+
+      <div className="mx-auto mt-7 max-w-xl rounded-2xl bg-[#f7f7f1] px-5 py-5">
+        <p className="text-xl font-bold leading-snug text-ink sm:text-2xl">{word.meaning}</p>
+        <div className="mt-4 border-t border-line pt-4">
+          <p className="text-base italic leading-relaxed text-ink">“{word.example}”</p>
+          {word.exampleZh && <p className="mt-1.5 text-sm leading-relaxed text-muted">{word.exampleZh}</p>}
+        </div>
+      </div>
+
+      <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-muted">
+        先看懂它的意思和例句。认识以后，本次关卡里会用选择题再帮你回忆一次。
+      </p>
+      <button
+        type="button"
+        onClick={onIntro}
+        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
+      >
+        我记住了，开始回忆
+        <ArrowRight size={17} />
       </button>
     </div>
   )
@@ -259,8 +300,7 @@ function SpellingCard({
 
   useEffect(() => {
     if (isDictation && autoSpeak) {
-      const started = speakWord(word, { onError: () => setSpeechUnsupported(true) })
-      if (!started) setSpeechUnsupported(true)
+      if (!speakWord(word)) setSpeechUnsupported(true)
     }
     // The card is remounted for every word, so this intentionally runs once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -283,15 +323,7 @@ function SpellingCard({
             <>
               <div className="relative mx-auto grid h-28 w-28 place-items-center">
                 <span className="absolute inset-2 rounded-full bg-forest/10 animate-pulse-soft" />
-                <div className="relative">
-                  <AudioButton
-                    word={word}
-                    notify={notify}
-                    large
-                    label="播放单词发音"
-                    onUnavailable={() => setSpeechUnsupported(true)}
-                  />
-                </div>
+                <div className="relative"><AudioButton word={word} notify={notify} large label="播放单词发音" /></div>
               </div>
               <p className="mt-3 text-sm font-medium text-muted">点击可以再听一遍</p>
             </>
@@ -455,7 +487,8 @@ function CompletionScreen({
   const session = state.session
   if (!session) return null
   const day = getOrCreateDay(state)
-  const accuracy = session.initialCount ? Math.round((session.correctFirstTry / session.initialCount) * 100) : 0
+  const gradedCount = session.gradedCount
+  const accuracy = gradedCount ? Math.round((session.correctFirstTry / gradedCount) * 100) : 100
   const goalPercent = dayProgressPercent(day, state.settings.dailyGoal)
   const streak = calculateStreak(state.days)
   const isLesson = session.mode === 'mixed'
@@ -540,6 +573,7 @@ export function SessionView({
   words,
   onGrade,
   onExit,
+  onIntro,
   onNextLesson,
   canContinueLesson,
   notify,
@@ -574,7 +608,8 @@ export function SessionView({
   const totalSteps = session.answered + session.queue.length
   const percent = totalSteps ? Math.round((session.answered / totalSteps) * 100) : 0
   const currentItem = session.queue[0]
-  const promptMode: PracticeMode = currentItem.promptMode ?? (session.mode === 'mixed' ? 'choice' : session.mode)
+  const promptMode: PromptMode = currentItem.promptMode ?? (session.mode === 'mixed' ? 'choice' : session.mode)
+  const promptLabel = promptMode === 'intro' ? '新词学习' : MODE_LABELS[promptMode]
   const cardKey = `${current.id}-${session.answered}-${session.queue.length}`
 
   return (
@@ -596,7 +631,7 @@ export function SessionView({
               <div className="flex min-w-0 items-center gap-2">
                 <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest-soft text-forest"><ModeIcon mode={promptMode} size={15} /></span>
                 <span className="truncate text-sm font-bold text-ink">{session.mode === 'mixed' ? `第 ${session.lessonNumber} 关` : MODE_LABELS[session.mode]}</span>
-                {session.mode === 'mixed' && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[9px] font-bold text-forest">{MODE_LABELS[promptMode]}</span>}
+                {session.mode === 'mixed' && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[9px] font-bold text-forest">{promptLabel}</span>}
                 {currentItem.isRetry && <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-coral">重新复习</span>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -618,6 +653,15 @@ export function SessionView({
       <section className="paper-card relative overflow-hidden p-5 sm:p-8 md:p-10">
         <div className="pointer-events-none absolute right-0 top-0 h-36 w-36 rounded-bl-[5rem] bg-[#f3f3eb]/70" />
         <div className="relative">
+          {promptMode === 'intro' && (
+            <IntroCard
+              key={cardKey}
+              word={current}
+              autoSpeak={state.settings.autoSpeak}
+              onIntro={onIntro}
+              notify={notify}
+            />
+          )}
           {promptMode === 'choice' && (
             <ChoiceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} notify={notify} />
           )}

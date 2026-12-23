@@ -6,7 +6,8 @@ There is no backend, account system, analytics, LLM, or runtime API. The product
 
 ## What is included
 
-- **Journey mode:** the Study tab is a five-node unit map. Each lesson mixes about ten bite-sized questions across the four exercise types, unlocks the next node when cleared, tracks combo, and awards an automatic 20 XP perfect-clear bonus.
+- **Journey mode:** the Study tab is a five-node unit map. Each lesson contains about ten bite-sized words, unlocks the next node when cleared, tracks combo, and awards an automatic 20 XP perfect-clear bonus.
+- **Adaptive scaffolding:** an unseen word is presented first as an introduction card with its meaning, audio, example, and example translation. It is then checked with recognition-only multiple choice in the same lesson. Spelling appears only after two successful recalls, and dictation is introduced later still after memory has repeated successfully.
 - **Lesson queue:** due reviews come first, followed by unseen words up to the configurable per-lesson batch. The daily goal is a target rather than a ceiling: after clearing a lesson, an eager learner can immediately continue to the next one.
 - **Four practice modes:** English → Chinese multiple choice, Chinese → English spelling, dictation, and flip-and-grade flashcards.
 - **SM-2 scheduling:** each word stores its own ease, interval, repetition count, lapse count, and next-review date. A missed card resets and is reinserted into the current session.
@@ -14,7 +15,7 @@ There is no backend, account system, analytics, LLM, or runtime API. The product
 - **Deck library:** complete CET core deck (5,481), CET-4 (3,486), CET-6 (3,835), plus a user-imported JSON or CSV deck.
 - **Progress views:** daily goal ring, streak, XP, accuracy, mastery distribution, and a seven-day trend.
 - **Offline PWA:** manifest, generated app icons, Apple touch icon, service worker, precached app shell, and precached vocabulary JSON.
-- **Speech:** pronunciation uses `window.speechSynthesis` when the browser exposes it. Explicit play buttons avoid racing `cancel()` against `speak()` on iOS Safari and Chrome, show playback state, and report unavailable voices. Dictation provides a sentence/meaning clue fallback when speech is unavailable.
+- **Speech:** pronunciation uses `window.speechSynthesis` when the browser exposes it. Dictation provides a sentence/meaning clue fallback when speech is unavailable.
 - **Backup:** settings and progress can be exported as JSON from Settings.
 
 The game layer stays deliberately local and pressure-free: no accounts, hearts, energy timers, ads, leaderboards, or social features. SM-2 still decides when each individual word returns, while the journey map groups practice into short, varied lessons. The daily goal controls the progress ring and streak only; it never locks the next lesson. The per-lesson new-word setting keeps each session comfortably sized, and completing a session immediately allows another batch. Completed nodes and best combo are stored separately for each deck.

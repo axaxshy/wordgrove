@@ -20,6 +20,7 @@ import {
   allAvailableWords,
   answerCurrentWord,
   createSession,
+  exposeCurrentWord,
   journeyFor,
   nextSessionPreview,
   wordsForDeck,
@@ -193,6 +194,17 @@ export default function App() {
     })
   }
 
+  const introduceCurrent = () => {
+    if (!words) return
+    setState((current) => {
+      const item = current.session?.queue[0]
+      if (!item) return current
+      const pool = allAvailableWords(words, current)
+      const word = pool.find((candidate) => candidate.id === item.wordId) ?? words.find((candidate) => candidate.id === item.wordId)
+      return word ? exposeCurrentWord(current, word) : current
+    })
+  }
+
   const exitSession = () => {
     setState((current) => ({ ...current, session: null }))
   }
@@ -324,6 +336,7 @@ export default function App() {
             words={allWords}
             onGrade={gradeCurrent}
             onExit={exitSession}
+            onIntro={introduceCurrent}
             onNextLesson={() => startLesson(nextLessonNumber)}
             canContinueLesson={canContinueLesson}
             notify={notify}

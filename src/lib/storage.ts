@@ -34,6 +34,8 @@ export function loadState(): AppState {
       session: parsed.session
         ? {
             ...parsed.session,
+            introCount: parsed.session.introCount ?? 0,
+            gradedCount: parsed.session.gradedCount ?? parsed.session.initialCount,
             combo: parsed.session.combo ?? 0,
             bestCombo: parsed.session.bestCombo ?? 0,
             bonusXp: parsed.session.bonusXp ?? 0,

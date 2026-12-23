@@ -4,6 +4,7 @@ import type {
   DeckId,
   JourneyProgress,
   PracticeMode,
+  PromptMode,
   QueueItem,
   StudySession,
   Word,
@@ -35,18 +36,26 @@ export const MODE_SHORT_LABELS: Record<PracticeMode, string> = {
 
 export const LESSON_SIZE = 10
 
-const MIXED_MODE_PATTERN: PracticeMode[] = [
-  'choice',
-  'spell',
-  'choice',
-  'dictation',
-  'flashcard',
-  'choice',
-  'spell',
-  'choice',
-  'dictation',
-  'flashcard',
-]
+/**
+ * Gradually move a word from recognition to recall and then dictation.
+ * Nothing unseen is ever sent straight to spelling.
+ */
+function stagedPromptMode(progress: WordProgress | undefined, position: number): PromptMode {
+  if (!progress) return 'intro'
+  if (progress.repetitions === 0 || progress.correct === 0) return 'choice'
+
+  if (progress.repetitions >= 2 && progress.correct >= 3) {
+    const production: PromptMode[] = ['dictation', 'spell', 'flashcard', 'choice']
+    return production[position % production.length]
+  }
+  if (progress.repetitions >= 1 && progress.correct >= 2) {
+    const recall: PromptMode[] = ['spell', 'choice', 'flashcard', 'spell']
+    return recall[position % recall.length]
+  }
+
+  const recognition: PromptMode[] = ['choice', 'flashcard', 'choice', 'choice']
+  return recognition[position % recognition.length]
+}
 
 export function wordsForDeck(words: Word[], state: AppState, deck = state.settings.activeDeck): Word[] {
   if (deck === 'custom') return state.customWords ?? []
@@ -107,24 +116,85 @@ export function createSession(
   lessonNumber?: number,
 ): StudySession | null {
   const fullQueue = buildQueue(words, state.progress, state.settings.newPerDay, now)
-  const queue = (mode === 'mixed' ? fullQueue.slice(0, LESSON_SIZE) : fullQueue).map((item, index) => ({
-    ...item,
-    promptMode: mode === 'mixed' ? MIXED_MODE_PATTERN[index % MIXED_MODE_PATTERN.length] : undefined,
-  }))
+  const wordMap = new Map(words.map((word) => [word.id, word]))
+  const queue = (mode === 'mixed' ? fullQueue.slice(0, LESSON_SIZE) : fullQueue).map((item, index) => {
+    const progress = state.progress[item.wordId]
+    const promptMode: PromptMode =
+      mode === 'mixed'
+        ? stagedPromptMode(progress, index)
+        : !progress
+          ? 'intro'
+          : progress.repetitions === 0 || progress.correct === 0
+            ? 'choice'
+            : mode
+    // Keep the lookup explicit so a future queue format cannot silently map
+    // an unknown id to an intro card.
+    if (!wordMap.has(item.wordId)) return { ...item, promptMode: 'choice' as PromptMode }
+    return { ...item, promptMode }
+  })
   if (!queue.length) return null
   return {
     id: `session-${now}-${Math.random().toString(36).slice(2, 8)}`,
     mode,
     queue,
     initialCount: queue.length,
+    gradedCount: queue.filter((item) => item.promptMode !== 'intro').length,
     answered: 0,
     correctFirstTry: 0,
     startedAt: now,
     deckAtStart: state.settings.activeDeck,
     lessonNumber,
+    introCount: 0,
     combo: 0,
     bestCombo: 0,
     bonusXp: 0,
+  }
+}
+
+/**
+ * Presents an unseen word once, then schedules a recognition check later in
+ * the same session. No spelling or self-grading happens on first contact.
+ */
+export function exposeCurrentWord(state: AppState, word: Word, now = Date.now()): AppState {
+  const session = state.session
+  const current = session?.queue[0]
+  if (!session || current?.wordId !== word.id || current.promptMode !== 'intro') return state
+
+  const previousProgress = state.progress[word.id]
+  const progress: WordProgress = previousProgress ?? {
+    ease: 2.5,
+    intervalDays: 0,
+    repetitions: 0,
+    lapses: 0,
+    dueAt: now,
+    lastReviewedAt: now,
+    firstSeenAt: now,
+    correct: 0,
+    wrong: 0,
+  }
+  const previousDay = getOrCreateDay(state, now)
+  const day: DayRecord = {
+    ...previousDay,
+    goal: state.settings.dailyGoal,
+    newWords: previousDay.newWords + (previousProgress ? 0 : 1),
+  }
+
+  let queue = session.queue.slice(1)
+  const followUp: QueueItem = { wordId: word.id, isRetry: false, promptMode: 'choice' }
+  const reinsertAt = Math.min(2, queue.length)
+  queue = [...queue.slice(0, reinsertAt), followUp, ...queue.slice(reinsertAt)]
+
+  return {
+    ...state,
+    progress: { ...state.progress, [word.id]: progress },
+    days: { ...state.days, [day.date]: day },
+    session: {
+      ...session,
+      queue,
+      answered: session.answered + 1,
+      introCount: session.introCount + 1,
+      gradedCount: session.gradedCount + 1,
+    },
   }
 }
 
@@ -157,7 +227,7 @@ export function answerCurrentWord(
 
   const lessonFinished = queue.length === 0 && session.lessonNumber !== undefined
   const correctFirstTry = session.correctFirstTry + (remembered && !current.isRetry ? 1 : 0)
-  const perfectLesson = lessonFinished && correctFirstTry === session.initialCount
+  const perfectLesson = lessonFinished && correctFirstTry === session.gradedCount
   const bonusXp = perfectLesson ? 20 : 0
   const xpGain = baseXp + bonusXp
   const day: DayRecord = {

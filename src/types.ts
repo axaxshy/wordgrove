@@ -1,6 +1,7 @@
 export type BuiltInDeck = 'cet4' | 'cet6'
 export type DeckId = 'all' | BuiltInDeck | 'custom'
 export type PracticeMode = 'choice' | 'spell' | 'dictation' | 'flashcard'
+export type PromptMode = PracticeMode | 'intro'
 export type MasteryLevel = 'new' | 'learning' | 'familiar' | 'mastered'
 
 export interface Word {
@@ -40,7 +41,7 @@ export interface DayRecord {
 export interface QueueItem {
   wordId: string
   isRetry: boolean
-  promptMode?: PracticeMode
+  promptMode?: PromptMode
 }
 
 export interface StudySession {
@@ -48,11 +49,13 @@ export interface StudySession {
   mode: PracticeMode | 'mixed'
   queue: QueueItem[]
   initialCount: number
+  gradedCount: number
   answered: number
   correctFirstTry: number
   startedAt: number
   deckAtStart: DeckId
   lessonNumber?: number
+  introCount: number
   combo: number
   bestCombo: number
   bonusXp: number

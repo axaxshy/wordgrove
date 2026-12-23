@@ -228,7 +228,7 @@ export function HomeView({ state, words, onStart, onStartLesson, onNavigate }: H
               </div>
               <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sun-soft text-[#a66b18]"><Zap size={19} /></span>
             </div>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">不按关卡顺序，也可以自选一种方式继续练习。</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted">不按关卡顺序也能练习；没学过的词会先展示认识卡，不会一上来就让你拼写。</p>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {(Object.keys(MODE_LABELS) as PracticeMode[]).map((mode) => {
                 const Icon = MODE_ICONS[mode]
