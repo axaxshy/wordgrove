@@ -1,0 +1,69 @@
+import { DEFAULT_SETTINGS, type AppState } from '../types'
+
+export const STORAGE_KEY = 'wordgrove.state.v1'
+
+function freshState(): AppState {
+  return {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS },
+    progress: {},
+    days: {},
+    totalXp: 0,
+    customWords: null,
+    customName: '',
+    session: null,
+    createdAt: Date.now(),
+  }
+}
+
+export function loadState(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return freshState()
+    const parsed = JSON.parse(raw) as Partial<AppState>
+    if (!parsed || parsed.version !== 1) return freshState()
+    const next: AppState = {
+      ...freshState(),
+      ...parsed,
+      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings ?? {}) },
+      progress: parsed.progress ?? {},
+      days: parsed.days ?? {},
+      customWords: Array.isArray(parsed.customWords) ? parsed.customWords : null,
+      customName: typeof parsed.customName === 'string' ? parsed.customName : '',
+      session: parsed.session ?? null,
+    }
+    if (next.settings.activeDeck === 'custom' && !next.customWords?.length) {
+      next.settings.activeDeck = 'all'
+    }
+    return next
+  } catch {
+    return freshState()
+  }
+}
+
+export function saveState(state: AppState): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function resetStoredState(): AppState {
+  const state = freshState()
+  saveState(state)
+  return state
+}
+
+export function exportState(state: AppState): string {
+  return JSON.stringify(
+    {
+      app: 'Wordgrove',
+      exportedAt: new Date().toISOString(),
+      state,
+    },
+    null,
+    2,
+  )
+}
