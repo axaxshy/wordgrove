@@ -197,7 +197,7 @@ export function HomeView({ state, words, onStart, onStartLesson, onNavigate }: H
                 <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-forest">今日任务</p>
                 <h2 className="display-word mt-1 text-[1.6rem] font-semibold leading-tight text-ink">{day.studied.length} / {state.settings.dailyGoal} 个词</h2>
                 <p className="mt-1 text-xs leading-relaxed text-muted">
-                  {day.studied.length >= state.settings.dailyGoal ? '目标达成，今天的坚持已记下。' : `再学 ${state.settings.dailyGoal - day.studied.length} 个词完成目标。`}
+                  {day.studied.length >= state.settings.dailyGoal ? '目标已达成，还有时间就继续下一关。' : `再学 ${state.settings.dailyGoal - day.studied.length} 个词完成目标。`}
                 </p>
               </div>
             </div>

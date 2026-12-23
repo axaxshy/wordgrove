@@ -29,6 +29,8 @@ interface SessionViewProps {
   words: Word[]
   onGrade: (quality: number) => void
   onExit: () => void
+  onNextLesson: () => void
+  canContinueLesson: boolean
   notify: Notify
 }
 
@@ -413,7 +415,17 @@ function Flashcard({
   )
 }
 
-function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => void }) {
+function CompletionScreen({
+  state,
+  onExit,
+  onNextLesson,
+  canContinueLesson,
+}: {
+  state: AppState
+  onExit: () => void
+  onNextLesson: () => void
+  canContinueLesson: boolean
+}) {
   const session = state.session
   if (!session) return null
   const day = getOrCreateDay(state)
@@ -469,23 +481,55 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
             </div>
           </div>
 
-          <button
-            onClick={onExit}
-            className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
-          >
-            {isLesson ? '返回闯关地图' : '返回学习首页'}
-            <ArrowRight size={17} />
-          </button>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            {isLesson && canContinueLesson && (
+              <button
+                onClick={onNextLesson}
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#f4c56f] px-7 text-sm font-bold text-[#25372f] shadow-[0_6px_0_#d9a84f] transition hover:bg-[#ffd58a] active:translate-y-0.5 active:shadow-[0_3px_0_#d9a84f]"
+              >
+                继续下一关 · 第 {(session.lessonNumber ?? 0) + 1} 关
+                <ArrowRight size={17} />
+              </button>
+            )}
+            <button
+              onClick={onExit}
+              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-bold transition active:scale-[.98] ${
+                isLesson && canContinueLesson
+                  ? 'border border-line bg-white/70 text-ink hover:border-sage hover:bg-white'
+                  : 'bg-forest text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] hover:bg-forest-dark'
+              }`}
+            >
+              {isLesson ? '返回闯关地图' : '返回学习首页'}
+              {!(isLesson && canContinueLesson) && <ArrowRight size={17} />}
+            </button>
+          </div>
         </div>
       </section>
     </div>
   )
 }
 
-export function SessionView({ state, words, onGrade, onExit, notify }: SessionViewProps) {
+export function SessionView({
+  state,
+  words,
+  onGrade,
+  onExit,
+  onNextLesson,
+  canContinueLesson,
+  notify,
+}: SessionViewProps) {
   const session = state.session
   if (!session) return null
-  if (!session.queue.length) return <CompletionScreen state={state} onExit={onExit} />
+  if (!session.queue.length) {
+    return (
+      <CompletionScreen
+        state={state}
+        onExit={onExit}
+        onNextLesson={onNextLesson}
+        canContinueLesson={canContinueLesson}
+      />
+    )
+  }
 
   const pool = allAvailableWords(words, state)
   const map = new Map(pool.map((word) => [word.id, word]))

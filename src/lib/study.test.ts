@@ -42,21 +42,30 @@ const progress = (dueAt: number, intervalDays: number): WordProgress => ({
 })
 
 describe('daily queue', () => {
-  it('puts due reviews first, then new words up to the remaining daily limit', () => {
+  it('puts due reviews first, then up to the per-lesson batch of new words', () => {
     const words = [0, 1, 2, 3, 4].map(makeWord)
     const existing = {
       'w-3': progress(NOW - 10_000, 6),
       'w-4': progress(NOW - 20_000, 1),
       'w-2': progress(NOW + 5 * 86_400_000, 12),
     }
-    const queue = buildQueue(words, existing, 2, 0, NOW)
+    const queue = buildQueue(words, existing, 2, NOW)
     expect(queue.map((item) => item.wordId)).toEqual(['w-4', 'w-3', 'w-0', 'w-1'])
   })
 
-  it('reduces new words by those already introduced today', () => {
-    const words = [0, 1, 2].map(makeWord)
-    const queue = buildQueue(words, {}, 2, 1, NOW)
-    expect(queue.map((item) => item.wordId)).toEqual(['w-0'])
+  it('allows another lesson after today’s goal and word batch are already complete', () => {
+    const words = [0, 1, 2, 3].map(makeWord)
+    let current = state({ settings: { ...DEFAULT_SETTINGS, newPerDay: 2, dailyGoal: 2 } })
+    current.session = createSession(current, words, 'mixed', NOW, 1)
+    current = answerCurrentWord(current, words[0], 4, NOW + 1000)
+    current = answerCurrentWord(current, words[1], 4, NOW + 2000)
+
+    expect(current.days[dateKey(NOW)].studied).toHaveLength(2)
+    expect(current.days[dateKey(NOW)].newWords).toBe(2)
+    expect(current.journey.all.completedLessons).toBe(1)
+
+    const nextLesson = createSession(current, words, 'mixed', NOW + 3000, 2)
+    expect(nextLesson?.queue.map((item) => item.wordId)).toEqual(['w-2', 'w-3'])
   })
 
   it('returns no queue when nothing is due and no new allowance remains', () => {
@@ -65,7 +74,7 @@ describe('daily queue', () => {
       'w-0': progress(NOW + 86_400_000, 3),
       'w-1': progress(NOW + 86_400_000, 3),
     }
-    expect(buildQueue(words, existing, 2, 0, NOW)).toEqual([])
+    expect(buildQueue(words, existing, 2, NOW)).toEqual([])
   })
 })
 

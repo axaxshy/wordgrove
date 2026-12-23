@@ -44,6 +44,9 @@ export function loadState(): AppState {
     if (next.settings.activeDeck === 'custom' && !next.customWords?.length) {
       next.settings.activeDeck = 'all'
     }
+    // newPerDay is kept as the storage key for backward compatibility, but
+    // now means the new-word batch size for one lesson rather than a daily cap.
+    next.settings.newPerDay = Math.min(10, Math.max(1, Number(next.settings.newPerDay) || 10))
     return next
   } catch {
     return freshState()

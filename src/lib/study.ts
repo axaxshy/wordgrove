@@ -80,8 +80,7 @@ export function getOrCreateDay(
 export function buildQueue(
   words: Word[],
   progress: Record<string, WordProgress>,
-  newPerDay: number,
-  newIntroducedToday: number,
+  newPerLesson: number,
   now = Date.now(),
 ): QueueItem[] {
   const due = words
@@ -92,8 +91,10 @@ export function buildQueue(
         a.word.localeCompare(b.word),
     )
 
-  const remainingNew = Math.max(0, newPerDay - newIntroducedToday)
-  const fresh = words.filter((word) => !progress[word.id]).slice(0, remainingNew)
+  // The daily goal is a target, never a ceiling. Each new session can take
+  // another batch of unseen words, so an eager learner can keep clearing
+  // lessons without changing the day's goal or streak accounting.
+  const fresh = words.filter((word) => !progress[word.id]).slice(0, Math.max(0, newPerLesson))
 
   return [...due, ...fresh].map((word) => ({ wordId: word.id, isRetry: false }))
 }
@@ -105,8 +106,7 @@ export function createSession(
   now = Date.now(),
   lessonNumber?: number,
 ): StudySession | null {
-  const day = getOrCreateDay(state, now)
-  const fullQueue = buildQueue(words, state.progress, state.settings.newPerDay, day.newWords, now)
+  const fullQueue = buildQueue(words, state.progress, state.settings.newPerDay, now)
   const queue = (mode === 'mixed' ? fullQueue.slice(0, LESSON_SIZE) : fullQueue).map((item, index) => ({
     ...item,
     promptMode: mode === 'mixed' ? MIXED_MODE_PATTERN[index % MIXED_MODE_PATTERN.length] : undefined,
@@ -228,10 +228,9 @@ export function nextSessionPreview(
   state: AppState,
   now = Date.now(),
 ): { due: number; newWords: number; total: number } {
-  const day = getOrCreateDay(state, now)
   const due = words.filter((word) => isDue(state.progress[word.id], now)).length
   const unseen = words.filter((word) => !state.progress[word.id]).length
-  const newWords = Math.min(unseen, Math.max(0, state.settings.newPerDay - day.newWords))
+  const newWords = Math.min(unseen, Math.max(0, state.settings.newPerDay))
   return { due, newWords, total: due + newWords }
 }
 

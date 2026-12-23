@@ -121,12 +121,12 @@ export function SettingsView({
               onChange={(dailyGoal) => onUpdate({ dailyGoal })}
             />
             <Stepper
-              label="每日新词"
-              description="完成到期复习后，每天最多再加入多少个新单词。"
+              label="每关新词上限"
+              description="每关在到期复习之后最多加入多少个新词。完成一关后，可以继续挑战下一关。"
               value={settings.newPerDay}
               suffix="个新词"
               min={1}
-              max={50}
+              max={10}
               step={1}
               onChange={(newPerDay) => onUpdate({ newPerDay })}
             />

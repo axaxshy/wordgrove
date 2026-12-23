@@ -20,6 +20,8 @@ import {
   allAvailableWords,
   answerCurrentWord,
   createSession,
+  journeyFor,
+  nextSessionPreview,
   wordsForDeck,
 } from './lib/study'
 import { HomeView } from './components/HomeView'
@@ -157,7 +159,7 @@ export default function App() {
     const pool = wordsForDeck(words, state)
     const session = createSession(state, pool, mode)
     if (!session) {
-      notify('现在没有需要学习的单词，可以调整每日计划或增加每日新词。', 'default')
+      notify('这个模式下暂时没有可练习的单词，可以调整每关新词数量或更换词库。', 'default')
       return
     }
     setState((current) => ({
@@ -251,6 +253,8 @@ export default function App() {
 
   const allWords = words ?? []
   const hasActiveSession = Boolean(state.session)
+  const nextLessonNumber = journeyFor(state).completedLessons + 1
+  const canContinueLesson = nextSessionPreview(wordsForDeck(allWords, state), state).total > 0
   const currentNav = useMemo(() => NAV_ITEMS.find((item) => item.id === tab) ?? NAV_ITEMS[0], [tab])
 
   if (!words) return <LoadingScreen error={loadError} onRetry={() => setLoadAttempt((value) => value + 1)} />
@@ -315,7 +319,15 @@ export default function App() {
         }
       >
         {hasActiveSession ? (
-          <SessionView state={state} words={allWords} onGrade={gradeCurrent} onExit={exitSession} notify={notify} />
+          <SessionView
+            state={state}
+            words={allWords}
+            onGrade={gradeCurrent}
+            onExit={exitSession}
+            onNextLesson={() => startLesson(nextLessonNumber)}
+            canContinueLesson={canContinueLesson}
+            notify={notify}
+          />
         ) : (
           <>
             {tab === 'study' && <HomeView state={state} words={allWords} onStart={startSession} onStartLesson={startLesson} onNavigate={navigate} />}
