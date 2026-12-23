@@ -48,7 +48,7 @@ export function loadState(): AppState {
     }
     // newPerDay is kept as the storage key for backward compatibility, but
     // now means the new-word batch size for one lesson rather than a daily cap.
-    next.settings.newPerDay = Math.min(10, Math.max(1, Number(next.settings.newPerDay) || 10))
+    next.settings.newPerDay = Math.min(5, Math.max(1, Number(next.settings.newPerDay) || 5))
     return next
   } catch {
     return freshState()

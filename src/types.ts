@@ -1,7 +1,7 @@
 export type BuiltInDeck = 'cet4' | 'cet6'
 export type DeckId = 'all' | BuiltInDeck | 'custom'
 export type PracticeMode = 'choice' | 'spell' | 'dictation' | 'flashcard'
-export type PromptMode = PracticeMode | 'intro'
+export type PromptMode = PracticeMode | 'intro' | 'cloze' | 'sentence'
 export type MasteryLevel = 'new' | 'learning' | 'familiar' | 'mastered'
 
 export interface Word {
@@ -89,7 +89,7 @@ export interface AppState {
 
 export const DEFAULT_SETTINGS: Settings = {
   dailyGoal: 20,
-  newPerDay: 10,
+  newPerDay: 5,
   defaultMode: 'choice',
   autoSpeak: true,
   activeDeck: 'all',

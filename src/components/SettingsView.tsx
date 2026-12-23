@@ -126,7 +126,7 @@ export function SettingsView({
               value={settings.newPerDay}
               suffix="个新词"
               min={1}
-              max={10}
+              max={5}
               step={1}
               onChange={(newPerDay) => onUpdate({ newPerDay })}
             />

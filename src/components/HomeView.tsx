@@ -106,7 +106,7 @@ export function HomeView({ state, words, onStart, onStartLesson, onNavigate }: H
                   <Star size={13} /> 第 {unitNumber} 单元
                 </span>
                 <h2 className="display-word mt-3 text-[2rem] font-semibold leading-tight sm:text-[2.45rem]">{unitTheme}</h2>
-                <p className="mt-1.5 text-sm text-white/65">每关约 {LESSON_SIZE} 题，题型交替出现，答错的词会再次出现。</p>
+                <p className="mt-1.5 text-sm text-white/65">每关最多 {LESSON_SIZE} 个新词，认识、选择、选词填空和词块拼句交替出现。</p>
               </div>
               <div className="rounded-2xl bg-white/10 px-4 py-3 text-center backdrop-blur-sm">
                 <p className="display-word text-2xl font-semibold leading-none">{journey.completedLessons}</p>

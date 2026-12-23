@@ -174,7 +174,12 @@ describe('answering the current card', () => {
     expect(current.session?.queue.map((item) => item.promptMode)).toEqual(['intro', 'intro', 'intro'])
 
     current = exposeCurrentWord(current, words[0], NOW + 1000)
-    expect(current.session?.queue.map((item) => item.promptMode)).toEqual(['intro', 'intro', 'choice'])
+    expect(current.session?.queue.map((item) => item.promptMode)).toEqual([
+      'intro',
+      'intro',
+      'choice',
+      'sentence',
+    ])
     expect(current.progress['w-0']).toMatchObject({ repetitions: 0, correct: 0 })
     expect(current.days[dateKey(NOW)].newWords).toBe(1)
     expect(current.days[dateKey(NOW)].answers).toBe(0)
@@ -204,12 +209,12 @@ describe('answering the current card', () => {
 
     expect(current.session?.queue).toEqual([])
     expect(current.session?.bonusXp).toBe(20)
-    expect(current.session?.bestCombo).toBe(3)
-    expect(current.session?.gradedCount).toBe(3)
+    expect(current.session?.bestCombo).toBe(6)
+    expect(current.session?.gradedCount).toBe(6)
     expect(current.session?.introCount).toBe(3)
-    expect(current.totalXp).toBe(50)
-    expect(current.journey.all).toEqual({ completedLessons: 1, bestCombo: 3 })
-    expect(current.days[dateKey(NOW)].xp).toBe(50)
+    expect(current.totalXp).toBe(65)
+    expect(current.journey.all).toEqual({ completedLessons: 1, bestCombo: 6 })
+    expect(current.days[dateKey(NOW)].xp).toBe(65)
   })
 
   it('clears the perfect bonus after a miss but still completes the lesson after the retry', () => {
@@ -219,8 +224,8 @@ describe('answering the current card', () => {
     current = finishMixedLesson(current, words, { missOnce: new Set(['w-0:first']) })
 
     expect(current.session?.bonusXp).toBe(0)
-    expect(current.session?.correctFirstTry).toBe(1)
-    expect(current.totalXp).toBe(15)
+    expect(current.session?.correctFirstTry).toBe(3)
+    expect(current.totalXp).toBe(25)
     expect(current.journey.all.completedLessons).toBe(4)
   })
 })

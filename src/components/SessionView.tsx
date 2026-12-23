@@ -19,6 +19,7 @@ import {
 import type { AppState, PromptMode, Word } from '../types'
 import { MODE_LABELS, allAvailableWords, getOrCreateDay } from '../lib/study'
 import { calculateStreak, dayProgressPercent } from '../lib/scheduler'
+import { buildClozeTask, buildSentenceTask, sentenceMatches, type SentenceTile } from '../lib/sentences'
 import { speakWord, speechAvailable } from '../lib/speech'
 import { ProgressRing } from './ui'
 
@@ -54,10 +55,197 @@ function shuffle<T>(items: T[]): T[] {
 
 function ModeIcon({ mode, size = 18 }: { mode: PromptMode; size?: number }) {
   if (mode === 'intro') return <Sparkles size={size} />
+  if (mode === 'cloze') return <Eye size={size} />
+  if (mode === 'sentence') return <PenLine size={size} />
   if (mode === 'choice') return <BookOpen size={size} />
   if (mode === 'spell') return <PenLine size={size} />
   if (mode === 'dictation') return <Headphones size={size} />
   return <RotateCw size={size} />
+}
+
+function primaryPos(pos: string): string {
+  return pos.toLowerCase().split(/[&/\s]+/).filter(Boolean)[0] ?? 'other'
+}
+
+function ClozeCard({
+  word,
+  pool,
+  onGrade,
+}: {
+  word: Word
+  pool: Word[]
+  onGrade: (quality: number) => void
+}) {
+  const task = useMemo(() => buildClozeTask(word), [word])
+  const [selected, setSelected] = useState<number | null>(null)
+  const [correct, setCorrect] = useState<boolean | null>(null)
+  const options = useMemo(() => {
+    if (!task) return []
+    const answer = task.answer.toLowerCase()
+    const used = new Set([normalizeAnswer(answer)])
+    const samePos = shuffle(
+      pool.filter(
+        (candidate) =>
+          candidate.id !== word.id &&
+          primaryPos(candidate.pos) === primaryPos(word.pos) &&
+          !used.has(normalizeAnswer(candidate.word)),
+      ),
+    )
+    const fallback = shuffle(pool.filter((candidate) => candidate.id !== word.id))
+    const distractors: string[] = []
+    for (const candidate of [...samePos, ...fallback]) {
+      const text = candidate.word.toLowerCase()
+      if (used.has(normalizeAnswer(text))) continue
+      used.add(normalizeAnswer(text))
+      distractors.push(text)
+      if (distractors.length === 3) break
+    }
+    return shuffle([{ text: answer, isAnswer: true }, ...distractors.map((text) => ({ text, isAnswer: false }))])
+  }, [pool, task, word])
+
+  if (!task) {
+    return (
+      <div className="text-center">
+        <p className="text-muted">这个例句暂时无法生成选词填空。</p>
+        <button onClick={() => onGrade(2)} className="mt-4 rounded-xl bg-forest px-5 py-2.5 text-sm font-bold text-white">继续</button>
+      </div>
+    )
+  }
+
+  const choose = (index: number) => {
+    if (correct !== null) return
+    setSelected(index)
+    setCorrect(options[index].isAnswer)
+  }
+  const chosenText = selected === null ? '' : options[selected].text
+  const displayChosen = task.before.trim() === '' && chosenText
+    ? `${chosenText[0].toUpperCase()}${chosenText.slice(1)}`
+    : chosenText
+
+  return (
+    <div>
+      <div className="text-center">
+        <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">选一个词，把句子补充完整</p>
+        <p className="text-sm text-muted">空格要填：<strong className="font-bold text-forest">{word.meaning}</strong></p>
+      </div>
+      <div className="mx-auto mt-6 max-w-2xl rounded-2xl bg-[#f7f7f1] px-5 py-7 text-center sm:px-8">
+        <p className="display-word text-[1.55rem] font-medium leading-relaxed text-ink sm:text-[2rem]">
+          {task.before}
+          <span className={`mx-1 inline-block min-w-[96px] rounded-xl border-b-4 px-3 align-baseline ${correct === true ? 'border-forest bg-forest-soft text-forest-dark' : correct === false ? 'border-coral bg-coral-soft text-coral' : chosenText ? 'border-forest bg-white text-forest' : 'border-sage bg-white text-transparent'}`}>
+            {chosenText ? displayChosen : '　'}
+          </span>
+          {task.after}
+        </p>
+        <p className="mt-4 border-t border-line pt-4 text-sm leading-relaxed text-muted">{task.translation}</p>
+      </div>
+      <div className="mx-auto mt-6 grid max-w-2xl grid-cols-2 gap-2.5">
+        {options.map((option, index) => {
+          const right = correct !== null && option.isAnswer
+          const wrong = correct === false && selected === index
+          return (
+            <button
+              key={`${option.text}-${index}`}
+              type="button"
+              disabled={correct !== null}
+              onClick={() => choose(index)}
+              className={`min-h-12 rounded-xl border-2 px-4 text-sm font-bold transition ${
+                right
+                  ? 'border-forest bg-forest text-white'
+                  : wrong
+                    ? 'border-coral bg-coral text-white'
+                    : 'border-line bg-white text-ink shadow-[0_3px_0_#dfe5df] enabled:hover:border-sage enabled:active:translate-y-0.5 enabled:active:shadow-none'
+              }`}
+            >
+              {option.text}
+            </button>
+          )
+        })}
+      </div>
+      {correct !== null && <FeedbackPanel correct={correct} word={word} onContinue={() => onGrade(correct ? 4 : 2)} />}
+    </div>
+  )
+}
+
+function SentenceCard({
+  word,
+  pool,
+  onGrade,
+}: {
+  word: Word
+  pool: Word[]
+  onGrade: (quality: number) => void
+}) {
+  const task = useMemo(() => buildSentenceTask(word, pool), [pool, word])
+  const [chosen, setChosen] = useState<SentenceTile[]>([])
+  const [correct, setCorrect] = useState<boolean | null>(null)
+  const chosenIds = new Set(chosen.map((tile) => tile.id))
+  const bank = task.tiles.filter((tile) => !chosenIds.has(tile.id))
+
+  const addTile = (tile: SentenceTile) => {
+    if (correct !== null) return
+    setChosen((current) => [...current, tile])
+  }
+  const undo = () => {
+    if (correct !== null) return
+    setChosen((current) => current.slice(0, -1))
+  }
+  const check = () => {
+    if (!chosen.length || correct !== null) return
+    setCorrect(sentenceMatches(task.answer, chosen.map((tile) => tile.text)))
+  }
+
+  return (
+    <div>
+      <div className="text-center">
+        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">点击单词，拼出完整句子</p>
+        <p className="display-word mx-auto max-w-2xl text-balance text-[1.55rem] font-semibold leading-snug text-ink sm:text-[2rem]">{task.translation}</p>
+      </div>
+
+      <div className={`mx-auto mt-6 flex min-h-[92px] max-w-2xl flex-wrap content-start items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-4 ${correct === true ? 'border-forest bg-forest-soft' : correct === false ? 'border-coral bg-coral-soft' : 'border-[#cfd9d4] bg-[#fbfbf7]'}`}>
+        {chosen.length === 0 && <span className="text-xs font-medium text-muted">从下面依次点击单词，句子会出现在这里</span>}
+        {chosen.map((tile) => (
+          <span key={tile.id} className="rounded-xl border border-line bg-white px-3 py-2 text-sm font-bold text-ink shadow-sm">{tile.text}</span>
+        ))}
+      </div>
+
+      <div className="mx-auto mt-5 flex max-w-2xl flex-wrap justify-center gap-2">
+        {bank.map((tile) => (
+          <button
+            key={tile.id}
+            type="button"
+            disabled={correct !== null}
+            onClick={() => addTile(tile)}
+            className="min-h-10 rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-bold text-ink shadow-[0_3px_0_#dfe5df] transition enabled:hover:border-sage enabled:active:translate-y-0.5 enabled:active:shadow-none disabled:opacity-35"
+          >
+            {tile.text}
+          </button>
+        ))}
+      </div>
+
+      {correct === null && (
+        <div className="mx-auto mt-5 flex max-w-2xl items-center justify-between gap-3">
+          <button
+            type="button"
+            disabled={!chosen.length}
+            onClick={undo}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted transition hover:bg-black/[0.035] hover:text-ink disabled:opacity-30"
+          >
+            <ChevronLeft size={15} /> 撤回一个
+          </button>
+          <button
+            type="button"
+            disabled={!chosen.length}
+            onClick={check}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-forest px-6 text-sm font-bold text-white shadow-[0_5px_0_#155248] transition hover:bg-forest-dark enabled:active:translate-y-0.5 enabled:active:shadow-none disabled:bg-[#b9c8c3] disabled:shadow-none"
+          >
+            检查句子
+          </button>
+        </div>
+      )}
+
+      {correct !== null && <FeedbackPanel correct={correct} word={word} onContinue={() => onGrade(correct ? 4 : 2)} />}
+    </div>
+  )
 }
 
 function AudioButton({
@@ -180,7 +368,7 @@ function IntroCard({
       </div>
 
       <p className="mx-auto mt-4 max-w-md text-xs leading-relaxed text-muted">
-        先看懂它的意思和例句。认识以后，本次关卡里会用选择题再帮你回忆一次。
+        先看懂它的意思和例句。认识以后，会先用选择题帮你回忆，再通过选词填空或词块拼句把它放回语境里。
       </p>
       <button
         type="button"
@@ -605,11 +793,19 @@ export function SessionView({
     )
   }
 
-  const totalSteps = session.answered + session.queue.length
+  const totalSteps = session.initialCount + session.gradedCount
+  const remainingSteps = Math.max(0, totalSteps - session.answered)
   const percent = totalSteps ? Math.round((session.answered / totalSteps) * 100) : 0
   const currentItem = session.queue[0]
   const promptMode: PromptMode = currentItem.promptMode ?? (session.mode === 'mixed' ? 'choice' : session.mode)
-  const promptLabel = promptMode === 'intro' ? '新词学习' : MODE_LABELS[promptMode]
+  const promptLabel =
+    promptMode === 'intro'
+      ? '新词学习'
+      : promptMode === 'cloze'
+        ? '选词填空'
+        : promptMode === 'sentence'
+          ? '词块拼句'
+          : MODE_LABELS[promptMode]
   const cardKey = `${current.id}-${session.answered}-${session.queue.length}`
 
   return (
@@ -640,7 +836,7 @@ export function SessionView({
                     <Flame size={12} fill="currentColor" /> 连击 ×{session.combo}
                   </span>
                 )}
-                <span className="text-xs font-semibold text-muted">还剩 {session.queue.length} 题</span>
+                <span className="text-xs font-semibold text-muted">还剩 {remainingSteps} 步</span>
               </div>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#dfe6e1]">
@@ -664,6 +860,12 @@ export function SessionView({
           )}
           {promptMode === 'choice' && (
             <ChoiceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} notify={notify} />
+          )}
+          {promptMode === 'cloze' && (
+            <ClozeCard key={cardKey} word={current} pool={pool} onGrade={onGrade} />
+          )}
+          {promptMode === 'sentence' && (
+            <SentenceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} />
           )}
           {(promptMode === 'spell' || promptMode === 'dictation') && (
             <SpellingCard key={cardKey} word={current} mode={promptMode} autoSpeak={state.settings.autoSpeak} onGrade={onGrade} notify={notify} />
