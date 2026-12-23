@@ -168,6 +168,18 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
+  const startLesson = (lessonNumber: number) => {
+    if (!words) return
+    const pool = wordsForDeck(words, state)
+    const session = createSession(state, pool, 'mixed', Date.now(), lessonNumber)
+    if (!session) {
+      notify('这一关暂时没有可学习的单词，可以调整每日计划或明天再来。', 'default')
+      return
+    }
+    setState((current) => ({ ...current, session }))
+    window.scrollTo({ top: 0 })
+  }
+
   const gradeCurrent = (quality: number) => {
     if (!words) return
     setState((current) => {
@@ -306,7 +318,7 @@ export default function App() {
           <SessionView state={state} words={allWords} onGrade={gradeCurrent} onExit={exitSession} notify={notify} />
         ) : (
           <>
-            {tab === 'study' && <HomeView state={state} words={allWords} onStart={startSession} onNavigate={navigate} />}
+            {tab === 'study' && <HomeView state={state} words={allWords} onStart={startSession} onStartLesson={startLesson} onNavigate={navigate} />}
             {tab === 'decks' && (
               <DecksView
                 state={state}

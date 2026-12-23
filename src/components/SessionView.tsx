@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   Eye,
+  Flame,
   Headphones,
   Lightbulb,
   PenLine,
@@ -419,6 +420,7 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
   const accuracy = session.initialCount ? Math.round((session.correctFirstTry / session.initialCount) * 100) : 0
   const goalPercent = dayProgressPercent(day, state.settings.dailyGoal)
   const streak = calculateStreak(state.days)
+  const isLesson = session.mode === 'mixed'
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-2xl items-center justify-center py-4 animate-fade-up">
@@ -429,11 +431,18 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
           <div className="mx-auto grid h-20 w-20 place-items-center rounded-[1.7rem] bg-forest text-white shadow-[0_14px_32px_rgba(31,111,98,.27)]">
             <Sparkles size={34} />
           </div>
-          <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-forest">本次学习完成</p>
-          <h1 className="display-word mt-2 text-balance text-[2.5rem] font-semibold leading-[1.06] text-ink sm:text-[3.1rem]">又比刚才多记住了一点。</h1>
+          <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-forest">{isLesson ? '闯关成功' : '本次学习完成'}</p>
+          <h1 className="display-word mt-2 text-balance text-[2.5rem] font-semibold leading-[1.06] text-ink sm:text-[3.1rem]">
+            {isLesson ? `第 ${session.lessonNumber} 关，通过！` : '又比刚才多记住了一点。'}
+          </h1>
           <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
             你完成了 {session.initialCount} 个单词。刚才答错的词，都在结束前重新出现并复习了一遍。
           </p>
+          {session.bonusXp > 0 && (
+            <div className="mx-auto mt-4 inline-flex items-center gap-2 rounded-full bg-sun-soft px-4 py-2 text-xs font-bold text-[#865614]">
+              <Sparkles size={15} /> 全部一次答对，额外奖励 +{session.bonusXp} 经验
+            </div>
+          )}
 
           <div className="mt-8 grid grid-cols-3 divide-x divide-line rounded-2xl border border-line bg-white/70 py-5">
             <div className="px-2">
@@ -445,8 +454,8 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
               <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">今日经验</p>
             </div>
             <div className="px-2">
-              <p className="display-word text-3xl font-semibold text-ink">{streak}</p>
-              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">连续学习天数</p>
+              <p className="display-word text-3xl font-semibold text-ink">{isLesson ? session.bestCombo : streak}</p>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.13em] text-muted">{isLesson ? '最高连击' : '连续学习天数'}</p>
             </div>
           </div>
 
@@ -464,7 +473,7 @@ function CompletionScreen({ state, onExit }: { state: AppState; onExit: () => vo
             onClick={onExit}
             className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
           >
-            返回学习首页
+            {isLesson ? '返回闯关地图' : '返回学习首页'}
             <ArrowRight size={17} />
           </button>
         </div>
@@ -495,6 +504,7 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
   const totalSteps = session.answered + session.queue.length
   const percent = totalSteps ? Math.round((session.answered / totalSteps) * 100) : 0
   const currentItem = session.queue[0]
+  const promptMode: PracticeMode = currentItem.promptMode ?? (session.mode === 'mixed' ? 'choice' : session.mode)
   const cardKey = `${current.id}-${session.answered}-${session.queue.length}`
 
   return (
@@ -514,11 +524,19 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest-soft text-forest"><ModeIcon mode={session.mode} size={15} /></span>
-                <span className="truncate text-sm font-bold text-ink">{MODE_LABELS[session.mode]}</span>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest-soft text-forest"><ModeIcon mode={promptMode} size={15} /></span>
+                <span className="truncate text-sm font-bold text-ink">{session.mode === 'mixed' ? `第 ${session.lessonNumber} 关` : MODE_LABELS[session.mode]}</span>
+                {session.mode === 'mixed' && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[9px] font-bold text-forest">{MODE_LABELS[promptMode]}</span>}
                 {currentItem.isRetry && <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-coral">重新复习</span>}
               </div>
-              <span className="shrink-0 text-xs font-semibold text-muted">还剩 {session.queue.length} 个</span>
+              <div className="flex shrink-0 items-center gap-2">
+                {session.combo >= 2 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2 py-1 text-[10px] font-bold text-[#965e12]">
+                    <Flame size={12} fill="currentColor" /> 连击 ×{session.combo}
+                  </span>
+                )}
+                <span className="text-xs font-semibold text-muted">还剩 {session.queue.length} 题</span>
+              </div>
             </div>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#dfe6e1]">
               <div className="h-full rounded-full bg-forest transition-[width] duration-500" style={{ width: `${percent}%` }} />
@@ -530,13 +548,13 @@ export function SessionView({ state, words, onGrade, onExit, notify }: SessionVi
       <section className="paper-card relative overflow-hidden p-5 sm:p-8 md:p-10">
         <div className="pointer-events-none absolute right-0 top-0 h-36 w-36 rounded-bl-[5rem] bg-[#f3f3eb]/70" />
         <div className="relative">
-          {session.mode === 'choice' && (
+          {promptMode === 'choice' && (
             <ChoiceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} notify={notify} />
           )}
-          {(session.mode === 'spell' || session.mode === 'dictation') && (
-            <SpellingCard key={cardKey} word={current} mode={session.mode} autoSpeak={state.settings.autoSpeak} onGrade={onGrade} notify={notify} />
+          {(promptMode === 'spell' || promptMode === 'dictation') && (
+            <SpellingCard key={cardKey} word={current} mode={promptMode} autoSpeak={state.settings.autoSpeak} onGrade={onGrade} notify={notify} />
           )}
-          {session.mode === 'flashcard' && (
+          {promptMode === 'flashcard' && (
             <Flashcard key={cardKey} word={current} autoSpeak={state.settings.autoSpeak} onGrade={onGrade} notify={notify} />
           )}
         </div>

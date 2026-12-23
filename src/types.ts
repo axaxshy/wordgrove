@@ -40,17 +40,27 @@ export interface DayRecord {
 export interface QueueItem {
   wordId: string
   isRetry: boolean
+  promptMode?: PracticeMode
 }
 
 export interface StudySession {
   id: string
-  mode: PracticeMode
+  mode: PracticeMode | 'mixed'
   queue: QueueItem[]
   initialCount: number
   answered: number
   correctFirstTry: number
   startedAt: number
   deckAtStart: DeckId
+  lessonNumber?: number
+  combo: number
+  bestCombo: number
+  bonusXp: number
+}
+
+export interface JourneyProgress {
+  completedLessons: number
+  bestCombo: number
 }
 
 export interface Settings {
@@ -70,6 +80,7 @@ export interface AppState {
   customWords: Word[] | null
   customName: string
   session: StudySession | null
+  journey: Record<string, JourneyProgress>
   createdAt: number
 }
 
@@ -90,5 +101,6 @@ export const DEFAULT_STATE: AppState = {
   customWords: null,
   customName: '',
   session: null,
+  journey: {},
   createdAt: Date.now(),
 }

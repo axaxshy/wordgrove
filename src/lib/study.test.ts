@@ -24,6 +24,7 @@ const state = (overrides: Partial<AppState> = {}): AppState => ({
   customWords: null,
   customName: '',
   session: null,
+  journey: {},
   createdAt: NOW,
   ...overrides,
 })
@@ -113,5 +114,41 @@ describe('answering the current card', () => {
     const current = state()
     current.session = createSession(current, words, 'choice', NOW)
     expect(answerCurrentWord(current, words[1], 4, NOW)).toBe(current)
+  })
+
+  it('builds a mixed lesson and awards a perfect-clear bonus exactly once', () => {
+    const words = [0, 1, 2].map(makeWord)
+    let current = state({ settings: { ...DEFAULT_SETTINGS, newPerDay: 3 } })
+    const lesson = createSession(current, words, 'mixed', NOW, 1)
+    expect(lesson).not.toBeNull()
+    expect(lesson?.queue.map((item) => item.promptMode)).toEqual(['choice', 'spell', 'choice'])
+    current.session = lesson
+
+    current = answerCurrentWord(current, words[0], 4, NOW + 1000)
+    current = answerCurrentWord(current, words[1], 4, NOW + 2000)
+    expect(current.journey.all).toBeUndefined()
+    current = answerCurrentWord(current, words[2], 4, NOW + 3000)
+
+    expect(current.session?.queue).toEqual([])
+    expect(current.session?.bonusXp).toBe(20)
+    expect(current.session?.bestCombo).toBe(3)
+    expect(current.totalXp).toBe(50)
+    expect(current.journey.all).toEqual({ completedLessons: 1, bestCombo: 3 })
+    expect(current.days[dateKey(NOW)].xp).toBe(50)
+  })
+
+  it('clears the perfect bonus after a miss but still completes the lesson after the retry', () => {
+    const words = [0, 1].map(makeWord)
+    let current = state({ settings: { ...DEFAULT_SETTINGS, newPerDay: 2 } })
+    current.session = createSession(current, words, 'mixed', NOW, 4)
+
+    current = answerCurrentWord(current, words[0], 2, NOW + 1000)
+    current = answerCurrentWord(current, words[1], 4, NOW + 2000)
+    current = answerCurrentWord(current, words[0], 4, NOW + 3000)
+
+    expect(current.session?.bonusXp).toBe(0)
+    expect(current.session?.correctFirstTry).toBe(1)
+    expect(current.totalXp).toBe(15)
+    expect(current.journey.all.completedLessons).toBe(4)
   })
 })

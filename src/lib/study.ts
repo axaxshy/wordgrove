@@ -2,6 +2,7 @@ import type {
   AppState,
   DayRecord,
   DeckId,
+  JourneyProgress,
   PracticeMode,
   QueueItem,
   StudySession,
@@ -31,6 +32,21 @@ export const MODE_SHORT_LABELS: Record<PracticeMode, string> = {
   dictation: 'Listen',
   flashcard: 'Flip',
 }
+
+export const LESSON_SIZE = 10
+
+const MIXED_MODE_PATTERN: PracticeMode[] = [
+  'choice',
+  'spell',
+  'choice',
+  'dictation',
+  'flashcard',
+  'choice',
+  'spell',
+  'choice',
+  'dictation',
+  'flashcard',
+]
 
 export function wordsForDeck(words: Word[], state: AppState, deck = state.settings.activeDeck): Word[] {
   if (deck === 'custom') return state.customWords ?? []
@@ -85,11 +101,16 @@ export function buildQueue(
 export function createSession(
   state: AppState,
   words: Word[],
-  mode: PracticeMode,
+  mode: PracticeMode | 'mixed',
   now = Date.now(),
+  lessonNumber?: number,
 ): StudySession | null {
   const day = getOrCreateDay(state, now)
-  const queue = buildQueue(words, state.progress, state.settings.newPerDay, day.newWords, now)
+  const fullQueue = buildQueue(words, state.progress, state.settings.newPerDay, day.newWords, now)
+  const queue = (mode === 'mixed' ? fullQueue.slice(0, LESSON_SIZE) : fullQueue).map((item, index) => ({
+    ...item,
+    promptMode: mode === 'mixed' ? MIXED_MODE_PATTERN[index % MIXED_MODE_PATTERN.length] : undefined,
+  }))
   if (!queue.length) return null
   return {
     id: `session-${now}-${Math.random().toString(36).slice(2, 8)}`,
@@ -100,6 +121,10 @@ export function createSession(
     correctFirstTry: 0,
     startedAt: now,
     deckAtStart: state.settings.activeDeck,
+    lessonNumber,
+    combo: 0,
+    bestCombo: 0,
+    bonusXp: 0,
   }
 }
 
@@ -118,7 +143,23 @@ export function answerCurrentWord(
   const result = scheduleReview(state.progress[word.id], quality, now)
   const previousDay = getOrCreateDay(state, now)
   const studiedToday = previousDay.studied.includes(word.id)
-  const xpGain = remembered ? (studiedToday ? 5 : 10) : 0
+  const baseXp = remembered ? (studiedToday ? 5 : 10) : 0
+  const nextCombo = remembered ? session.combo + 1 : 0
+  const bestCombo = Math.max(session.bestCombo, nextCombo)
+
+  let queue = session.queue.slice(1)
+  if (!remembered) {
+    // Bring a missed word back after two other cards (or at the end when the
+    // queue is shorter), guaranteeing it is seen again in this session.
+    const reinsertAt = Math.min(2, queue.length)
+    queue = [...queue.slice(0, reinsertAt), { ...current, isRetry: true }, ...queue.slice(reinsertAt)]
+  }
+
+  const lessonFinished = queue.length === 0 && session.lessonNumber !== undefined
+  const correctFirstTry = session.correctFirstTry + (remembered && !current.isRetry ? 1 : 0)
+  const perfectLesson = lessonFinished && correctFirstTry === session.initialCount
+  const bonusXp = perfectLesson ? 20 : 0
+  const xpGain = baseXp + bonusXp
   const day: DayRecord = {
     ...previousDay,
     goal: state.settings.dailyGoal,
@@ -129,21 +170,26 @@ export function answerCurrentWord(
     xp: previousDay.xp + xpGain,
   }
 
-  let queue = session.queue.slice(1)
-  if (!remembered) {
-    // Bring a missed word back after two other cards (or at the end when the
-    // queue is shorter), guaranteeing it is seen again in this session.
-    const reinsertAt = Math.min(2, queue.length)
-    queue = [...queue.slice(0, reinsertAt), { ...current, isRetry: true }, ...queue.slice(reinsertAt)]
-  }
-
   // Keep the completed session (with an empty queue) until the learner leaves
   // the completion screen, so a reload never skips the end-of-session summary.
   const nextSession: StudySession = {
     ...session,
     queue,
     answered: session.answered + 1,
-    correctFirstTry: session.correctFirstTry + (remembered && !current.isRetry ? 1 : 0),
+    correctFirstTry,
+    combo: nextCombo,
+    bestCombo,
+    bonusXp,
+  }
+
+  const journey = { ...state.journey }
+  if (lessonFinished && session.lessonNumber !== undefined) {
+    const key = session.deckAtStart
+    const previousJourney = journey[key]
+    journey[key] = {
+      completedLessons: Math.max(previousJourney?.completedLessons ?? 0, session.lessonNumber),
+      bestCombo: Math.max(previousJourney?.bestCombo ?? 0, bestCombo),
+    }
   }
 
   return {
@@ -152,7 +198,12 @@ export function answerCurrentWord(
     days: { ...state.days, [day.date]: day },
     totalXp: state.totalXp + xpGain,
     session: nextSession,
+    journey,
   }
+}
+
+export function journeyFor(state: AppState): JourneyProgress {
+  return state.journey[state.settings.activeDeck] ?? { completedLessons: 0, bestCombo: 0 }
 }
 
 export function deckCounts(

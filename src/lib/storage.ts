@@ -12,6 +12,7 @@ function freshState(): AppState {
     customWords: null,
     customName: '',
     session: null,
+    journey: {},
     createdAt: Date.now(),
   }
 }
@@ -30,7 +31,15 @@ export function loadState(): AppState {
       days: parsed.days ?? {},
       customWords: Array.isArray(parsed.customWords) ? parsed.customWords : null,
       customName: typeof parsed.customName === 'string' ? parsed.customName : '',
-      session: parsed.session ?? null,
+      session: parsed.session
+        ? {
+            ...parsed.session,
+            combo: parsed.session.combo ?? 0,
+            bestCombo: parsed.session.bestCombo ?? 0,
+            bonusXp: parsed.session.bonusXp ?? 0,
+          }
+        : null,
+      journey: parsed.journey ?? {},
     }
     if (next.settings.activeDeck === 'custom' && !next.customWords?.length) {
       next.settings.activeDeck = 'all'
