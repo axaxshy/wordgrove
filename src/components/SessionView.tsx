@@ -291,7 +291,7 @@ function FeedbackPanel({
 }) {
   return (
     <div
-      className={`mt-6 rounded-2xl border p-4 sm:p-5 ${correct ? 'border-[#c7dfd5] bg-[#f0f8f5]' : 'border-[#edcec8] bg-[#fff6f3]'} animate-fade-up`}
+      className={`mt-6 rounded-2xl border-2 p-4 shadow-[0_4px_0_rgba(32,52,46,.08)] sm:p-5 ${correct ? 'border-[#9bd9b8] bg-[#effaf3]' : 'border-[#ffb8b2] bg-[#fff1ef]'} animate-fade-up`}
       role="status"
       aria-live="polite"
     >
@@ -317,7 +317,7 @@ function FeedbackPanel({
       </div>
       <button
         onClick={onContinue}
-        className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 text-sm font-bold text-white transition hover:bg-[#24453e] active:scale-[.99] sm:ml-11 sm:w-auto"
+        className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest px-6 text-sm font-extrabold text-white shadow-[0_5px_0_#187a4d] transition hover:bg-[#34b578] active:translate-y-0.5 active:shadow-[0_2px_0_#187a4d] sm:ml-11 sm:w-auto"
       >
         继续
         <ArrowRight size={16} />
@@ -373,7 +373,7 @@ function IntroCard({
       <button
         type="button"
         onClick={onIntro}
-        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
+        className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-extrabold text-white shadow-[0_5px_0_#187a4d] transition hover:bg-[#34b578] active:translate-y-0.5 active:shadow-[0_2px_0_#187a4d]"
       >
         我记住了，开始回忆
         <ArrowRight size={17} />
@@ -447,7 +447,7 @@ function ChoiceCard({
                   ? 'border-forest bg-forest-soft'
                   : showWrong
                     ? 'border-coral bg-coral-soft'
-                    : 'border-line bg-[#fbfbf7] enabled:hover:border-sage enabled:hover:bg-white enabled:active:scale-[.99]'
+                    : 'border-line bg-white shadow-[0_4px_0_#dfe5e1] enabled:hover:border-sage enabled:hover:bg-[#fbfdfc] enabled:active:translate-y-0.5 enabled:active:shadow-none'
               }`}
             >
               <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl text-xs font-bold ${
@@ -566,7 +566,7 @@ function SpellingCard({
           <button
             type="submit"
             disabled={!answer.trim()}
-            className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.99] disabled:cursor-not-allowed disabled:bg-[#b9c8c3] disabled:shadow-none"
+            className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-forest px-6 text-sm font-extrabold text-white shadow-[0_5px_0_#187a4d] transition hover:bg-[#34b578] active:translate-y-0.5 active:shadow-[0_2px_0_#187a4d] disabled:cursor-not-allowed disabled:bg-[#b9c8c3] disabled:shadow-[0_5px_0_#9ba8a2]"
           >
             检查答案
             <ArrowRight size={17} />
@@ -616,7 +616,7 @@ function Flashcard({
           <button
             type="button"
             onClick={() => setRevealed(true)}
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] transition hover:bg-forest-dark active:scale-[.98]"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-forest px-7 text-sm font-extrabold text-white shadow-[0_5px_0_#187a4d] transition hover:bg-[#34b578] active:translate-y-0.5 active:shadow-[0_2px_0_#187a4d]"
           >
             <Eye size={18} />
             显示中文意思
@@ -743,7 +743,7 @@ function CompletionScreen({
               className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-7 text-sm font-bold transition active:scale-[.98] ${
                 isLesson && canContinueLesson
                   ? 'border border-line bg-white/70 text-ink hover:border-sage hover:bg-white'
-                  : 'bg-forest text-white shadow-[0_8px_20px_rgba(31,111,98,.2)] hover:bg-forest-dark'
+                  : 'bg-forest text-white shadow-[0_5px_0_#187a4d] hover:bg-[#34b578] active:translate-y-0.5 active:shadow-[0_2px_0_#187a4d]'
               }`}
             >
               {isLesson ? '返回闯关地图' : '返回学习首页'}
@@ -817,7 +817,7 @@ export function SessionView({
             onClick={() => {
               if (window.confirm('要退出本次学习吗？已经完成的题目会保存，未完成的单词下次会继续出现。')) onExit()
             }}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-paper/85 text-ink transition hover:border-sage hover:bg-white"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border-2 border-line bg-white text-muted shadow-[0_3px_0_#dfe5e1] transition hover:border-sage hover:text-ink active:translate-y-0.5 active:shadow-none"
             aria-label="退出本次学习"
           >
             <ChevronLeft size={21} />
@@ -825,9 +825,9 @@ export function SessionView({
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-forest-soft text-forest"><ModeIcon mode={promptMode} size={15} /></span>
-                <span className="truncate text-sm font-bold text-ink">{session.mode === 'mixed' ? `第 ${session.lessonNumber} 关` : MODE_LABELS[session.mode]}</span>
-                {session.mode === 'mixed' && <span className="rounded-full bg-forest-soft px-2 py-0.5 text-[9px] font-bold text-forest">{promptLabel}</span>}
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-forest-soft text-forest-dark"><ModeIcon mode={promptMode} size={16} /></span>
+                <span className="truncate text-sm font-extrabold text-ink">{session.mode === 'mixed' ? `第 ${session.lessonNumber} 关` : MODE_LABELS[session.mode]}</span>
+                {session.mode === 'mixed' && <span className="rounded-lg bg-sky-soft px-2 py-0.5 text-[9px] font-extrabold text-sky-dark">{promptLabel}</span>}
                 {currentItem.isRetry && <span className="rounded-full bg-coral-soft px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-coral">重新复习</span>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -839,8 +839,10 @@ export function SessionView({
                 <span className="text-xs font-semibold text-muted">还剩 {remainingSteps} 步</span>
               </div>
             </div>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#dfe6e1]">
-              <div className="h-full rounded-full bg-forest transition-[width] duration-500" style={{ width: `${percent}%` }} />
+            <div className="mt-2.5 h-3 overflow-hidden rounded-full border border-[#dfe5e1] bg-[#e9eeeb]">
+              <div className="relative h-full rounded-full bg-forest transition-[width] duration-500" style={{ width: `${percent}%` }}>
+                <span className="absolute inset-x-1 top-0.5 h-1 rounded-full bg-white/25" />
+              </div>
             </div>
           </div>
         </div>

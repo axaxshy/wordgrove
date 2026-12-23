@@ -78,6 +78,29 @@ export function AppLogo({ compact = false }: { compact?: boolean }) {
   )
 }
 
+/** Wordgrove's original sprout companion. This is intentionally not a bird or owl. */
+export function SproutBuddy({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 132 132" className={className} role="img" aria-label="小芽同学">
+      <ellipse cx="66" cy="116" rx="39" ry="8" fill="rgba(17,91,57,.16)" />
+      <path d="M66 37C64 23 53 15 39 18c2 15 11 24 27 25Z" fill="#7bd79f" />
+      <path d="M67 37c2-15 13-24 29-22-2 15-12 25-29 28Z" fill="#a5e8b9" />
+      <path d="M66 46c-2-12-1-20 1-29 5 10 5 18 1 29Z" fill="#299c65" />
+      <path d="M28 76c0-27 15-45 38-45s38 18 38 45c0 26-13 42-38 42S28 102 28 76Z" fill="#b8efd0" />
+      <path d="M35 84c5 20 17 30 31 30s27-10 32-30c-7 8-18 12-32 12S42 92 35 84Z" fill="#8fdfb0" opacity=".72" />
+      <ellipse cx="51" cy="73" rx="7.5" ry="9.5" fill="#20342e" />
+      <ellipse cx="81" cy="73" rx="7.5" ry="9.5" fill="#20342e" />
+      <circle cx="53.5" cy="69.5" r="2.5" fill="white" />
+      <circle cx="83.5" cy="69.5" r="2.5" fill="white" />
+      <ellipse cx="40" cy="88" rx="9" ry="5" fill="#ff9f96" opacity=".65" />
+      <ellipse cx="92" cy="88" rx="9" ry="5" fill="#ff9f96" opacity=".65" />
+      <path d="M55 90c6 8 16 8 22 0" fill="none" stroke="#20342e" strokeWidth="4" strokeLinecap="round" />
+      <path d="M39 101c-8 3-12 8-12 15" fill="none" stroke="#2eaa6f" strokeWidth="7" strokeLinecap="round" />
+      <path d="M93 101c8 3 12 8 12 15" fill="none" stroke="#2eaa6f" strokeWidth="7" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 export function SectionTitle({
   eyebrow,
   title,

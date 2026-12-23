@@ -380,7 +380,7 @@ export default function App() {
 
       {!hasActiveSession && (
         <nav className="safe-bottom fixed inset-x-0 bottom-0 z-50 mx-auto min-[960px]:hidden" aria-label="底部导航">
-          <div className="mx-3 mb-2 grid grid-cols-4 rounded-[1.55rem] border border-white/80 bg-[#fffefa]/92 p-1.5 shadow-float backdrop-blur-xl">
+          <div className="grid grid-cols-4 border-t-2 border-line bg-white px-2 pb-1 pt-2 shadow-[0_-4px_0_rgba(32,52,46,.05)]">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const active = tab === item.id
@@ -389,8 +389,8 @@ export default function App() {
                   key={item.id}
                   onClick={() => navigate(item.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-[1.1rem] text-[10px] font-bold transition ${
-                    active ? 'bg-forest text-white shadow-[0_6px_14px_rgba(31,111,98,.2)]' : 'text-muted hover:bg-black/[0.025] hover:text-ink'
+                  className={`flex min-h-[54px] flex-col items-center justify-center gap-1 rounded-2xl text-[10px] font-extrabold transition ${
+                    active ? 'scale-[1.04] bg-forest-soft text-forest-dark' : 'text-muted hover:bg-black/[0.025] hover:text-ink'
                   }`}
                 >
                   <Icon size={19} strokeWidth={active ? 2.5 : 2.1} />
