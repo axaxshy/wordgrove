@@ -13,6 +13,7 @@ function freshState(): AppState {
     customName: '',
     session: null,
     journey: {},
+    responseStats: {},
     createdAt: Date.now(),
   }
 }
@@ -36,12 +37,16 @@ export function loadState(): AppState {
             ...parsed.session,
             introCount: parsed.session.introCount ?? 0,
             gradedCount: parsed.session.gradedCount ?? parsed.session.initialCount,
+            taskTotal:
+              parsed.session.taskTotal ??
+              parsed.session.initialCount + (parsed.session.gradedCount ?? parsed.session.initialCount),
             combo: parsed.session.combo ?? 0,
             bestCombo: parsed.session.bestCombo ?? 0,
             bonusXp: parsed.session.bonusXp ?? 0,
           }
         : null,
       journey: parsed.journey ?? {},
+      responseStats: parsed.responseStats ?? {},
     }
     if (next.settings.activeDeck === 'custom' && !next.customWords?.length) {
       next.settings.activeDeck = 'all'

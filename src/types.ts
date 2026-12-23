@@ -42,6 +42,7 @@ export interface QueueItem {
   wordId: string
   isRetry: boolean
   promptMode?: PromptMode
+  optional?: boolean
 }
 
 export interface StudySession {
@@ -50,6 +51,7 @@ export interface StudySession {
   queue: QueueItem[]
   initialCount: number
   gradedCount: number
+  taskTotal: number
   answered: number
   correctFirstTry: number
   startedAt: number
@@ -64,6 +66,11 @@ export interface StudySession {
 export interface JourneyProgress {
   completedLessons: number
   bestCombo: number
+}
+
+export interface ResponseStat {
+  attempts: number
+  correct: number
 }
 
 export interface Settings {
@@ -84,6 +91,7 @@ export interface AppState {
   customName: string
   session: StudySession | null
   journey: Record<string, JourneyProgress>
+  responseStats: Partial<Record<PromptMode, ResponseStat>>
   createdAt: number
 }
 
@@ -105,5 +113,6 @@ export const DEFAULT_STATE: AppState = {
   customName: '',
   session: null,
   journey: {},
+  responseStats: {},
   createdAt: Date.now(),
 }

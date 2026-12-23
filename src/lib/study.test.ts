@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_SETTINGS, type AppState, type PromptMode, type Word, type WordProgress } from '../types'
 import { dateKey } from './date'
-import { answerCurrentWord, buildQueue, createSession, exposeCurrentWord } from './study'
+import {
+  adaptUpcomingChallenge,
+  answerCurrentWord,
+  buildQueue,
+  createSession,
+  exposeCurrentWord,
+  skipOptionalCurrent,
+} from './study'
 
 const NOW = new Date(2026, 11, 23, 10).getTime()
 
@@ -15,19 +22,22 @@ const makeWord = (index: number): Word => ({
   decks: ['cet4'],
 })
 
-const state = (overrides: Partial<AppState> = {}): AppState => ({
-  version: 1,
-  settings: { ...DEFAULT_SETTINGS, newPerDay: 2 },
-  progress: {},
-  days: {},
-  totalXp: 0,
-  customWords: null,
-  customName: '',
-  session: null,
-  journey: {},
-  createdAt: NOW,
-  ...overrides,
-})
+const state = (overrides: Partial<AppState> = {}): AppState => {
+  const base: AppState = {
+    version: 1,
+    settings: { ...DEFAULT_SETTINGS, newPerDay: 2 },
+    progress: {},
+    days: {},
+    totalXp: 0,
+    customWords: null,
+    customName: '',
+    session: null,
+    journey: {},
+    responseStats: {},
+    createdAt: NOW,
+  }
+  return { ...base, ...overrides, responseStats: overrides.responseStats ?? base.responseStats }
+}
 
 const progress = (dueAt: number, intervalDays: number): WordProgress => ({
   ease: 2.5,
@@ -229,5 +239,64 @@ describe('answering the current card', () => {
     expect(current.session?.correctFirstTry).toBe(1)
     expect(current.totalXp).toBe(15)
     expect(current.journey.all.completedLessons).toBe(4)
+  })
+
+  it('downgrades a missed advanced task and records local mode performance', () => {
+    const word: Word = { ...makeWord(0), word: 'focus', example: 'focus.' }
+    const ready = { ...seenOnly(NOW - 1000), repetitions: 2, correct: 3 }
+    let current = state({
+      progress: { 'w-0': ready },
+      settings: { ...DEFAULT_SETTINGS, newPerDay: 1 },
+    })
+    current.session = createSession(current, [word], 'mixed', NOW, 1)
+    expect(current.session?.queue[0]).toMatchObject({ promptMode: 'sentence', optional: true })
+    expect(current.session?.gradedCount).toBe(0)
+
+    current = answerCurrentWord(current, word, 2, NOW + 1000)
+    expect(current.session?.queue[0]).toMatchObject({
+      promptMode: 'cloze',
+      optional: false,
+      isRetry: true,
+    })
+    expect(current.responseStats.sentence).toEqual({ attempts: 1, correct: 0 })
+    expect(current.journey.all).toBeUndefined()
+
+    current = answerCurrentWord(current, word, 4, NOW + 2000)
+    expect(current.session?.queue).toEqual([])
+    expect(current.session?.bonusXp).toBe(0)
+    expect(current.journey.all.completedLessons).toBe(1)
+  })
+
+  it('lets an optional challenge be skipped without affecting accuracy or XP', () => {
+    const word: Word = { ...makeWord(0), word: 'focus', example: 'focus.' }
+    const ready = { ...seenOnly(NOW - 1000), repetitions: 2, correct: 3 }
+    let current = state({ progress: { 'w-0': ready } })
+    current.session = createSession(current, [word], 'mixed', NOW, 2)
+    current = skipOptionalCurrent(current, NOW + 1000)
+
+    expect(current.session?.queue).toEqual([])
+    expect(current.session?.bonusXp).toBe(0)
+    expect(current.session?.correctFirstTry).toBe(0)
+    expect(current.totalXp).toBe(0)
+    expect(current.journey.all.completedLessons).toBe(2)
+  })
+
+  it('upgrades one upcoming task only after a strong in-session streak', () => {
+    const words: Word[] = [
+      { ...makeWord(0), word: 'focus', example: 'focus.' },
+      { ...makeWord(1), word: 'calm', example: 'calm.' },
+    ]
+    const ready = { ...seenOnly(NOW - 1000), repetitions: 1, correct: 2 }
+    let current = state({
+      progress: { 'w-0': ready, 'w-1': { ...ready, dueAt: NOW - 2000 } },
+      settings: { ...DEFAULT_SETTINGS, newPerDay: 2 },
+    })
+    current.session = createSession(current, words, 'mixed', NOW, 1)
+    expect(current.session?.queue.some((item) => item.optional)).toBe(false)
+
+    current = adaptUpcomingChallenge({ ...current, session: { ...current.session!, combo: 4 } }, words)
+    expect(current.session?.queue.some((item) => item.optional)).toBe(true)
+    expect(current.session?.queue.find((item) => item.optional)?.promptMode).toBe('sentence')
+    expect(current.session?.gradedCount).toBe(1)
   })
 })

@@ -12,7 +12,7 @@ import type {
 } from '../types'
 import { dateKey, endOfDay, startOfDay } from './date'
 import { isDue, scheduleReview } from './scheduler'
-import { sentenceReadiness } from './sentences'
+import { buildClozeTask, sentenceReadiness } from './sentences'
 
 export const MODE_LABELS: Record<PracticeMode, string> = {
   choice: '英译中',
@@ -141,7 +141,7 @@ export function createSession(
     // Keep the lookup explicit so a future queue format cannot silently map
     // an unknown id to an intro card.
     if (!wordMap.has(item.wordId)) return { ...item, promptMode: 'choice' as PromptMode }
-    return { ...item, promptMode }
+    return { ...item, promptMode, optional: mode === 'mixed' && promptMode === 'sentence' }
   })
   if (!queue.length) return null
   return {
@@ -149,7 +149,14 @@ export function createSession(
     mode,
     queue,
     initialCount: queue.length,
-    gradedCount: queue.length,
+    gradedCount: queue.reduce(
+      (total, item) => total + (item.optional ? 0 : 1),
+      0,
+    ),
+    taskTotal: queue.reduce(
+      (total, item) => total + (item.promptMode === 'intro' ? 2 : 1),
+      0,
+    ),
     answered: 0,
     correctFirstTry: 0,
     startedAt: now,
@@ -208,6 +215,12 @@ export function exposeCurrentWord(state: AppState, word: Word, now = Date.now())
   }
 }
 
+function downgradePromptMode(word: Word, mode: PromptMode | undefined): PromptMode {
+  if (mode === 'sentence') return buildClozeTask(word) ? 'cloze' : 'choice'
+  if (mode === 'cloze' || mode === 'dictation' || mode === 'spell') return 'choice'
+  return mode ?? 'choice'
+}
+
 /** Grades the current card, persists SM-2 progress, and updates the live queue. */
 export function answerCurrentWord(
   state: AppState,
@@ -219,6 +232,7 @@ export function answerCurrentWord(
   if (!session || session.queue[0]?.wordId !== word.id) return state
 
   const current = session.queue[0]
+  const promptMode = current.promptMode ?? (session.mode === 'mixed' ? 'choice' : session.mode)
   const remembered = quality >= 3
   const result = scheduleReview(state.progress[word.id], quality, now)
   const previousDay = getOrCreateDay(state, now)
@@ -232,12 +246,21 @@ export function answerCurrentWord(
     // Bring a missed word back after two other cards (or at the end when the
     // queue is shorter), guaranteeing it is seen again in this session.
     const reinsertAt = Math.min(2, queue.length)
-    queue = [...queue.slice(0, reinsertAt), { ...current, isRetry: true }, ...queue.slice(reinsertAt)]
+    const easierMode = downgradePromptMode(word, promptMode)
+    const repairItem: QueueItem = {
+      ...current,
+      isRetry: true,
+      optional: false,
+      promptMode: easierMode,
+    }
+    queue = [...queue.slice(0, reinsertAt), repairItem, ...queue.slice(reinsertAt)]
   }
 
   const lessonFinished = queue.length === 0 && session.lessonNumber !== undefined
-  const correctFirstTry = session.correctFirstTry + (remembered && !current.isRetry ? 1 : 0)
-  const perfectLesson = lessonFinished && correctFirstTry === session.gradedCount
+  const correctFirstTry =
+    session.correctFirstTry + (remembered && !current.isRetry && !current.optional ? 1 : 0)
+  const perfectLesson =
+    lessonFinished && session.gradedCount > 0 && correctFirstTry === session.gradedCount
   const bonusXp = perfectLesson ? 20 : 0
   const xpGain = baseXp + bonusXp
   const day: DayRecord = {
@@ -272,6 +295,15 @@ export function answerCurrentWord(
     }
   }
 
+  const previousModeStats = state.responseStats[promptMode] ?? { attempts: 0, correct: 0 }
+  const responseStats = {
+    ...state.responseStats,
+    [promptMode]: {
+      attempts: previousModeStats.attempts + 1,
+      correct: previousModeStats.correct + (remembered ? 1 : 0),
+    },
+  }
+
   return {
     ...state,
     progress: { ...state.progress, [word.id]: result.progress },
@@ -279,7 +311,101 @@ export function answerCurrentWord(
     totalXp: state.totalXp + xpGain,
     session: nextSession,
     journey,
+    responseStats,
   }
+}
+
+/** Skips an optional challenge without affecting accuracy, combo, or progress. */
+export function skipOptionalCurrent(state: AppState, now = Date.now()): AppState {
+  const session = state.session
+  const current = session?.queue[0]
+  if (!session || !current?.optional) return state
+
+  let queue = session.queue.slice(1)
+  let nextSession: StudySession = {
+    ...session,
+    queue,
+    answered: session.answered + 1,
+  }
+  let journey = state.journey
+  let day = getOrCreateDay(state, now)
+  let totalXp = state.totalXp
+  const lessonFinished = queue.length === 0 && session.lessonNumber !== undefined
+  if (lessonFinished && session.lessonNumber !== undefined) {
+    const perfect =
+      session.gradedCount > 0 && session.correctFirstTry === session.gradedCount
+    const bonusXp = perfect ? 20 : 0
+    nextSession = { ...nextSession, bonusXp }
+    if (bonusXp > 0) {
+      totalXp += bonusXp
+      day = { ...day, xp: day.xp + bonusXp }
+    }
+    journey = { ...state.journey }
+    const previousJourney = journey[session.deckAtStart]
+    journey[session.deckAtStart] = {
+      completedLessons: Math.max(previousJourney?.completedLessons ?? 0, session.lessonNumber),
+      bestCombo: Math.max(previousJourney?.bestCombo ?? 0, session.bestCombo),
+    }
+  }
+
+  return {
+    ...state,
+    session: nextSession,
+    journey,
+    totalXp,
+    days: lessonFinished ? { ...state.days, [day.date]: day } : state.days,
+  }
+}
+
+function modeAccuracy(
+  state: AppState,
+  mode: PromptMode,
+  fallback: number,
+): number {
+  const stats = state.responseStats[mode]
+  if (!stats || stats.attempts < 3) return fallback
+  return stats.correct / stats.attempts
+}
+
+/**
+ * After several correct answers in a row, turn one upcoming recognition item
+ * into an optional challenge—only when local performance and readiness say
+ * the learner is likely to succeed. A poor history selects a gentler upgrade.
+ */
+export function adaptUpcomingChallenge(state: AppState, words: Word[]): AppState {
+  const session = state.session
+  if (!session || session.mode !== 'mixed' || session.combo < 4 || !session.queue.length) return state
+  if (session.queue.some((item) => item.optional)) return state
+
+  const wordMap = new Map(words.map((word) => [word.id, word]))
+  for (let index = session.queue.length - 1; index >= 0; index -= 1) {
+    const item = session.queue[index]
+    if (item.isRetry || item.promptMode === 'intro' || item.promptMode === 'sentence' || item.promptMode === 'cloze') continue
+    const word = wordMap.get(item.wordId)
+    const progress = state.progress[item.wordId]
+    if (!word || !progress || progress.correct < 2 || progress.repetitions < 1) continue
+
+    const sentenceReady = sentenceReadiness(word, words, state.progress).ready
+    let challengeMode: PromptMode = 'flashcard'
+    if (sentenceReady && modeAccuracy(state, 'sentence', 0.75) >= 0.65) {
+      challengeMode = 'sentence'
+    } else if (buildClozeTask(word) && modeAccuracy(state, 'cloze', 0.75) >= 0.6) {
+      challengeMode = 'cloze'
+    }
+    if (challengeMode === 'flashcard' && item.promptMode === 'flashcard') continue
+
+    const queue = session.queue.slice()
+    queue[index] = { ...item, promptMode: challengeMode, optional: true }
+    return {
+      ...state,
+      session: {
+        ...session,
+        queue,
+        gradedCount: Math.max(0, session.gradedCount - 1),
+      },
+    }
+  }
+  return state
 }
 
 export function journeyFor(state: AppState): JourneyProgress {

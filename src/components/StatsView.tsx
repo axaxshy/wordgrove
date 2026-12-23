@@ -185,6 +185,37 @@ export function StatsView({ state, words }: { state: AppState; words: Word[] }) 
           <span className="inline-flex items-center gap-2"><Brain size={13} /> 按每天学习的不同单词数统计</span>
         </div>
       </section>
+
+      <section className="paper-card mt-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-sky-dark">题型表现</p>
+            <h2 className="display-word mt-1 text-[1.7rem] text-ink">系统怎样判断何时升级挑战</h2>
+          </div>
+          <span className="rounded-xl bg-sky-soft px-3 py-1.5 text-[10px] font-bold text-sky-dark">仅保存在本机</span>
+        </div>
+        <p className="mt-1.5 text-xs font-semibold leading-relaxed text-muted">连续答对后，系统会参考这些真实正确率选择更有挑战的题型；准确率低时继续提供提示更多的练习。</p>
+        <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+          {[
+            ['choice', '英译中选择'],
+            ['cloze', '选词填空'],
+            ['flashcard', '闪卡辨认'],
+            ['spell', '中译英拼写'],
+            ['dictation', '听音拼写'],
+            ['sentence', '词块拼句'],
+          ].map(([mode, label]) => {
+            const stats = state.responseStats[mode as keyof typeof state.responseStats]
+            const rate = stats?.attempts ? Math.round((stats.correct / stats.attempts) * 100) : null
+            return (
+              <div key={mode} className="rounded-2xl border-2 border-line bg-[#fbfcfa] px-3 py-3 text-center">
+                <p className="text-[10px] font-extrabold text-muted">{label}</p>
+                <p className="display-word mt-1.5 text-xl text-ink">{rate === null ? '—' : `${rate}%`}</p>
+                <p className="mt-0.5 text-[9px] font-semibold text-muted">{stats?.attempts ? `${stats.correct}/${stats.attempts} 次正确` : '还没练过'}</p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
     </div>
   )
 }

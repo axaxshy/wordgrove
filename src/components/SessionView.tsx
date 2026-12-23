@@ -31,6 +31,7 @@ interface SessionViewProps {
   onGrade: (quality: number) => void
   onExit: () => void
   onIntro: () => void
+  onSkipChallenge: () => void
   onNextLesson: () => void
   canContinueLesson: boolean
   notify: Notify
@@ -70,10 +71,14 @@ function primaryPos(pos: string): string {
 function ClozeCard({
   word,
   pool,
+  optional,
+  onSkip,
   onGrade,
 }: {
   word: Word
   pool: Word[]
+  optional: boolean
+  onSkip: () => void
   onGrade: (quality: number) => void
 }) {
   const task = useMemo(() => buildClozeTask(word), [word])
@@ -126,6 +131,15 @@ function ClozeCard({
     <div>
       <div className="text-center">
         <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">选一个词，把句子补充完整</p>
+        {optional && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="mb-3 inline-flex items-center gap-1.5 rounded-xl bg-sky-soft px-3 py-1.5 text-[10px] font-extrabold text-sky-dark transition hover:bg-[#cceeff]"
+          >
+            挑战题 · 可选 <span aria-hidden="true">·</span> 先跳过，继续主线
+          </button>
+        )}
         <p className="text-sm text-muted">空格要填：<strong className="font-bold text-forest">{word.meaning}</strong></p>
       </div>
       <div className="mx-auto mt-6 max-w-2xl rounded-2xl bg-[#f7f7f1] px-5 py-7 text-center sm:px-8">
@@ -169,10 +183,14 @@ function ClozeCard({
 function SentenceCard({
   word,
   pool,
+  optional,
+  onSkip,
   onGrade,
 }: {
   word: Word
   pool: Word[]
+  optional: boolean
+  onSkip: () => void
   onGrade: (quality: number) => void
 }) {
   const task = useMemo(() => buildSentenceTask(word, pool), [pool, word])
@@ -198,6 +216,15 @@ function SentenceCard({
     <div>
       <div className="text-center">
         <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.18em] text-muted">点击单词，拼出完整句子</p>
+        {optional && (
+          <button
+            type="button"
+            onClick={onSkip}
+            className="mb-3 inline-flex items-center gap-1.5 rounded-xl bg-sky-soft px-3 py-1.5 text-[10px] font-extrabold text-sky-dark transition hover:bg-[#cceeff]"
+          >
+            挑战题 · 可选 <span aria-hidden="true">·</span> 先跳过，继续主线
+          </button>
+        )}
         <p className="display-word mx-auto max-w-2xl text-balance text-[1.55rem] font-semibold leading-snug text-ink sm:text-[2rem]">{task.translation}</p>
       </div>
 
@@ -762,6 +789,7 @@ export function SessionView({
   onGrade,
   onExit,
   onIntro,
+  onSkipChallenge,
   onNextLesson,
   canContinueLesson,
   notify,
@@ -793,7 +821,7 @@ export function SessionView({
     )
   }
 
-  const totalSteps = session.initialCount + session.gradedCount
+  const totalSteps = session.taskTotal
   const remainingSteps = Math.max(0, totalSteps - session.answered)
   const percent = totalSteps ? Math.round((session.answered / totalSteps) * 100) : 0
   const currentItem = session.queue[0]
@@ -864,10 +892,24 @@ export function SessionView({
             <ChoiceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} notify={notify} />
           )}
           {promptMode === 'cloze' && (
-            <ClozeCard key={cardKey} word={current} pool={pool} onGrade={onGrade} />
+            <ClozeCard
+              key={cardKey}
+              word={current}
+              pool={pool}
+              optional={Boolean(currentItem.optional)}
+              onSkip={onSkipChallenge}
+              onGrade={onGrade}
+            />
           )}
           {promptMode === 'sentence' && (
-            <SentenceCard key={cardKey} word={current} pool={pool} onGrade={onGrade} />
+            <SentenceCard
+              key={cardKey}
+              word={current}
+              pool={pool}
+              optional={Boolean(currentItem.optional)}
+              onSkip={onSkipChallenge}
+              onGrade={onGrade}
+            />
           )}
           {(promptMode === 'spell' || promptMode === 'dictation') && (
             <SpellingCard key={cardKey} word={current} mode={promptMode} autoSpeak={state.settings.autoSpeak} onGrade={onGrade} notify={notify} />

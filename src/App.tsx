@@ -17,12 +17,14 @@ import {
 } from './lib/importer'
 import { resetStoredState, exportState, loadState, saveState } from './lib/storage'
 import {
+  adaptUpcomingChallenge,
   allAvailableWords,
   answerCurrentWord,
   createSession,
   exposeCurrentWord,
   journeyFor,
   nextSessionPreview,
+  skipOptionalCurrent,
   wordsForDeck,
 } from './lib/study'
 import { HomeView } from './components/HomeView'
@@ -190,7 +192,7 @@ export default function App() {
       if (!item) return current
       const pool = allAvailableWords(words, current)
       const word = pool.find((candidate) => candidate.id === item.wordId) ?? words.find((candidate) => candidate.id === item.wordId)
-      return word ? answerCurrentWord(current, word, quality) : current
+      return word ? adaptUpcomingChallenge(answerCurrentWord(current, word, quality), words) : current
     })
   }
 
@@ -203,6 +205,10 @@ export default function App() {
       const word = pool.find((candidate) => candidate.id === item.wordId) ?? words.find((candidate) => candidate.id === item.wordId)
       return word ? exposeCurrentWord(current, word) : current
     })
+  }
+
+  const skipCurrentChallenge = () => {
+    setState((current) => skipOptionalCurrent(current))
   }
 
   const exitSession = () => {
@@ -337,6 +343,7 @@ export default function App() {
             onGrade={gradeCurrent}
             onExit={exitSession}
             onIntro={introduceCurrent}
+            onSkipChallenge={skipCurrentChallenge}
             onNextLesson={() => startLesson(nextLessonNumber)}
             canContinueLesson={canContinueLesson}
             notify={notify}
